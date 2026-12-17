@@ -37,7 +37,9 @@ formats. Don't claim all GPU brands work from API portability or lack of vendor 
 
 For each advertised path, capture both eyes at known poses in still and moving scenes. Reject a
 flat panel, Waiting screen, stale image, identical eye copy or wrong scene even if submission
-counters rise. Simple image disparity checks are one part of this evidence, not a complete visual
+counters rise. A stale or upside-down eye passes still-image checks; prove freshness under a
+scripted head path and orientation against the mod's snapshot (`eye_freshness.py`,
+`upright_check.py` in the [harness](../SKILL.md)), from a fresh launch of each path. Simple image disparity checks are one part of this evidence, not a complete visual
 proof. Check UI trails, missing geometry, fine-detail shimmer and moving-object ghosting too.
 
 Exercise a normal launch, AA switches in both directions, render/output-size changes, applicable

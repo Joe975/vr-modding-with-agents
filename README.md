@@ -83,7 +83,8 @@ tabletop view with tracked selection are all valid combinations. Record the choi
 action semantics and observable outcomes in the mod's `CONTROLS.md`.
 
 Combat, body zones, skeletal IK and virtual gamepad output are optional patterns. The controls
-skill also covers [objects, tools, puzzles and vehicles](skills/vr-controls-design/topics/interaction-patterns.md).
+skill also covers [objects, tools, puzzles and vehicles](skills/vr-controls-design/topics/interaction-patterns.md)
+and [cursor-driven strategy and top-down games](skills/vr-controls-design/topics/cursor-and-strategy.md).
 The [test-driver contract](skills/vr-mod-test-harness/references/test-driver.md) has melee, puzzle
 and vehicle scenario examples. Implement the driver and game observations in the consuming mod;
 the kit supplies expectation/query tools, not a universal game adapter.
@@ -101,7 +102,7 @@ that evidence. Missing hardware or measurements remain explicit gaps, not compat
 
 **Status:** distilled from one complete mod build. Not yet tested from a clean checkout in both
 agents, so expect rough edges. The voice capture, interleave, frame check, trace query,
-expectation and eye flicker scripts have unit tests (`tests/test_kit.py`); the live microphone path
+expectation, eye flicker, eye freshness, upright, tile change and A/B judge scripts have unit tests (`tests/test_kit.py`); the live microphone path
 and the both-eye mirror recorder have only been used on one machine.
 The 2026-10-20 revision separates game capabilities, camera and input choices, and adds cross-genre
 scenario examples tested against representative passing/failing metrics. These are contract tests,
@@ -117,6 +118,13 @@ between turns so a vision model can play it and make a save past the intro, judg
 progress, SteamVR rejecting layers from a DXGI 1.0 factory, early proxy calls from app-compat
 shims, CPU-built per-object matrices, and per-frame inputs that differ between two render
 passes. Seen in one game so far.
+The 2026-12-17 revision adds lessons from a fourth build (a real-time strategy game on Unity's
+HD render pipeline, played as a tabletop with hand rays): a
+[cursor-driven games](skills/vr-controls-design/topics/cursor-and-strategy.md) page (the game's
+camera as its eye, ray-to-click, drag thresholds, HUD panels), eye freshness and upright checks,
+render hooks that damage the picture, probes that skip stages, recording the human's presses,
+free performance wins and neighbour-paired A/B judging, with four new scripts. Seen in one game
+so far.
 
 **Licence:** [MIT](LICENSE). Use it, change it, ship it in your own mods, commercial or not; just
 keep the copyright notice with any copies of the kit itself.

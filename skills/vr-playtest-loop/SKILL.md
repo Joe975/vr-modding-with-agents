@@ -49,6 +49,24 @@ python .agents/skills/vr-playtest-loop/scripts/voice_capture.py --device "[mic n
 - It closes when the human says only "go ahead", when a `STOP` file appears in the session folder,
   or at the time limit. Humans forget the phrase: use the STOP file to close it yourself.
 
+### Record the controls too
+
+Voice says what felt wrong; a controls recording says what happened. Give the mod an opt-in,
+per-session recorder of every press, as one chain per press: controller pose and buttons, analog
+values and arming state, the ray and what it hit, what the mod sent the game (pixel, mouse or pad
+event) and what the game accepted, read back from the game's own state. Keep it on in local
+playtest builds and force it off in public ones.
+
+- **Measure from intent to outcome.** Score error from where the player pointed to what the game
+  actually did. An error between two of the mod's own intermediate values can sit near zero while
+  every order lands metres away.
+- **When scripts pass and the human still fails, record the human** instead of writing another
+  script. One recorded session can end a bug that survived several rounds of scripted fixes: a
+  pattern (every large miss on a frame where the camera moved) shows up at once.
+- **Archive each session's logs before the next launch.** Many mod loaders overwrite their log on
+  every start, so the launcher should copy the log, trace and recording into the session folder
+  when the game exits, and refuse to start over an unarchived human session.
+
 ## Lining it up with the game
 
 `scripts/interleave.py` merges the transcript with the mod's log or trace by time, and attaches
@@ -89,6 +107,11 @@ description from the human. Say which, and what you'd need.
   should show it worked. Keep "built, not played" visible in `STATUS.md` until the human has tried it.
 - **Where a fix changes the feel, offer options with their costs** and let the human pick. Note the
   choice beside the evidence, so a later fix doesn't quietly reverse it.
+- **Prove the controls by finishing the game's core loop with them.** Before calling a control
+  scheme done, have an agent complete a real session using only the VR controls: a whole match, a
+  level, a puzzle chain, whatever the game's unit of play is, against an easy setting. Keep a table
+  of evidence per control (the game's accepted outcome, not the mod's request). It finds input bugs
+  that single-action tests miss.
 
 ## Splitting the work
 
@@ -106,7 +129,8 @@ or unrelated change. Keep the coordinating session small:
   looks at the failure preview, in its own context.
 - **One run at a time.** Worktrees are separate, but the game install, the runtime and the headset
   are shared. The orchestrator queues runs (or workers take a lock file) and every run removes
-  the mod afterwards.
+  the mod afterwards. When the lock blocks a run the human is waiting for, say who holds it and
+  ask whether to wait, take over or stop; don't sit out a long timeout in silence.
 - **After a playtest, work from the evidence first.** A session's complaints can go to parallel
   workers using only its logs, trace and code, with none launching the game. Merge them, run every
   test on the merged build, then do the live checks one at a time.

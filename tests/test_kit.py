@@ -27,6 +27,10 @@ frames = load("frame_check", HARNESS)
 tq = load("trace_query", HARNESS)
 expect = load("check_expect", HARNESS)
 flicker = load("eye_flicker", HARNESS)
+fresh = load("eye_freshness", HARNESS)
+upright = load("upright_check", HARNESS)
+tiles = load("tile_change", HARNESS)
+ab = load("ab_judge", HARNESS)
 
 
 class VoiceCaptureTests(unittest.TestCase):
@@ -537,6 +541,282 @@ class EyeFlickerTests(unittest.TestCase):
             self.assertTrue(lines[1].startswith("ERROR too few frames"), lines)
 
 
+def save_image(folder, name, img):
+    from PIL import Image
+    path = Path(folder) / name
+    Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(path)
+    return str(path)
+
+
+def run_cli(main, argv):
+    """(exit code, last printed line)."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = main(argv)
+    return code, out.getvalue().splitlines()[-1]
+
+
+@contextlib.contextmanager
+def text_file(text, suffix=".csv"):
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"windows{suffix}"
+        path.write_text(text, encoding="utf-8")
+        yield str(path)
+
+
+class EyeFreshnessTests(unittest.TestCase):
+    WIDE = scene(31, (240, 460))
+
+    def eyes(self, x, noise=None):
+        """Left and right eye looking at x across a wide scene, optionally with capture noise."""
+        left, right = self.WIDE[:, x + 8:x + 368].copy(), self.WIDE[:, x:x + 360].copy()
+        if noise is not None:
+            rng = np.random.default_rng(noise)
+            left, right = (np.clip(e + rng.normal(0, 0.01, e.shape), 0, 1) for e in (left, right))
+        return left, right
+
+    def test_moving_eyes_pass_and_a_frozen_eye_fails(self):
+        hold = [self.eyes(20), self.eyes(20, noise=1)]
+        self.assertEqual(fresh.judge(fresh.measure(hold, [self.eyes(20), self.eyes(50)]))[0], "PASS")
+        # The right eye keeps showing the first image (plus noise) while the head turns.
+        stale = [self.eyes(20), (self.eyes(50)[0], self.eyes(20, noise=2)[1])]
+        eyes = fresh.measure(hold, stale)
+        self.assertGreater(eyes["left"]["move"], 0.9)
+        self.assertLess(eyes["right"]["move"], 0.05)
+        word, reason, _ = fresh.judge(eyes)
+        self.assertEqual(word, "FAIL")
+        self.assertIn("right eye", reason)
+        self.assertNotIn("left eye", reason)
+
+    def test_scene_motion_in_the_hold_pair_is_inconclusive(self):
+        # The view pans by itself while "held": the control can't separate head from scene motion.
+        word, reason, _ = fresh.judge(fresh.measure([self.eyes(20), self.eyes(40)], [self.eyes(20), self.eyes(50)]))
+        self.assertEqual(word, "INCONCLUSIVE")
+        self.assertIn("hold pair", reason)
+
+    def test_cli_takes_side_by_side_or_per_eye_captures(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            def capture(name, eyes):
+                return [save_image(tmp, f"{name}-left.png", eyes[0]), save_image(tmp, f"{name}-right.png", eyes[1])]
+
+            def side_by_side(name, eyes):
+                return save_image(tmp, f"{name}.png", np.concatenate(eyes, axis=1))
+            hold = capture("h1", self.eyes(20)) + capture("h2", self.eyes(20, noise=1))
+            move = capture("m1", self.eyes(20)) + capture("m2", self.eyes(50))
+            self.assertEqual(run_cli(fresh.main, ["--hold", *hold, "--move", *move])[0], 0)
+            frozen = capture("m1", self.eyes(20)) + capture("f2", (self.eyes(50)[0], self.eyes(20)[1]))
+            self.assertEqual(run_cli(fresh.main, ["--hold", *hold, "--move", *frozen])[0], 1)
+            sbs_hold = [side_by_side("sh1", self.eyes(20)), side_by_side("sh2", self.eyes(20, noise=1))]
+            sbs_move = [side_by_side("sm1", self.eyes(20)), side_by_side("sm2", self.eyes(50))]
+            code, last = run_cli(fresh.main, ["--hold", *sbs_hold, "--move", *sbs_move])
+            self.assertEqual((code, last.split(" (")[0]), (0, "VERDICT PASS"))
+            code, last = run_cli(fresh.main, ["--hold", *sbs_hold, "--move", *move[:3]])
+            self.assertEqual((code, last.split(":")[0]), (2, "ERROR ValueError"))
+
+
+class UprightCheckTests(unittest.TestCase):
+    SNAPSHOT = scene(32, (480, 640))
+    MIRROR = SNAPSHOT[24:456, 32:608][::2, ::2]  # the headset shows 90% of the eye, at half size
+
+    def test_upright_mirror_passes_at_another_size_and_crop(self):
+        word, reason = upright.judge(upright.orientation_scores(self.MIRROR, self.SNAPSHOT))
+        self.assertEqual(word, "PASS", reason)
+
+    def test_flipped_mirror_fails_and_names_the_flip(self):
+        for mirror, name in ((self.MIRROR[::-1], "upside down"), (self.MIRROR[:, ::-1], "mirrored left-right"),
+                             (self.MIRROR[::-1, ::-1], "rotated half a turn")):
+            word, reason = upright.judge(upright.orientation_scores(mirror, self.SNAPSHOT))
+            self.assertEqual(word, "FAIL")
+            self.assertIn(f"the mirror is {name}", reason)
+
+    def test_flat_other_or_symmetric_images_are_inconclusive(self):
+        for mirror in (np.full((200, 300), 0.4), scene(33, (240, 320))):
+            self.assertEqual(upright.judge(upright.orientation_scores(mirror, self.SNAPSHOT))[0], "INCONCLUSIVE")
+        top = self.SNAPSHOT[:240]
+        symmetric = np.concatenate([top, top[::-1]])  # looks the same upside down
+        word, reason = upright.judge(upright.orientation_scores(symmetric, symmetric))
+        self.assertEqual(word, "INCONCLUSIVE")
+        self.assertIn("upside down", reason)
+
+    def test_cli_reads_one_half_of_a_side_by_side_mirror(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot = save_image(tmp, "snapshot.png", self.SNAPSHOT)
+            other = scene(34, self.MIRROR.shape)
+            mirror = save_image(tmp, "mirror.png", np.concatenate([other, self.MIRROR], axis=1))
+            flipped = save_image(tmp, "flipped.png", np.concatenate([self.MIRROR[::-1], other], axis=1))
+            self.assertEqual(run_cli(upright.main, [mirror, snapshot, "--half", "right"])[0], 0)
+            self.assertEqual(run_cli(upright.main, [flipped, snapshot, "--half", "left"])[0], 1)
+            self.assertEqual(run_cli(upright.main, [mirror, snapshot, "--half", "left"])[0], 2)
+            code, last = run_cli(upright.main, [str(Path(tmp) / "missing.png"), snapshot])
+            self.assertEqual((code, last.split(":")[0]), (2, "ERROR FileNotFoundError"))
+
+
+def noisy(img, seed):
+    return np.clip(img + np.random.default_rng(seed).normal(0, 0.01, img.shape), 0, 1)
+
+
+class TileChangeTests(unittest.TestCase):
+    GROUND = scene(1, (270, 480))
+    WITH_OBJECT = GROUND.copy()
+    WITH_OBJECT[100:136, 200:248] = scene(2, (270, 480))[100:136, 200:248]
+
+    def test_vanished_object_changes_tiles_while_correlation_stays_high(self):
+        word, reason, _, numbers = tiles.judge(self.WITH_OBJECT, noisy(self.GROUND, 1), noise=noisy(self.WITH_OBJECT, 2))
+        self.assertGreater(numbers["correlation"], 0.97)  # a whole-image check would call this the same
+        self.assertEqual(word, "FAIL", reason)
+        self.assertGreater(numbers["changed"], 5)
+        x0, y0, x1, y1 = numbers["box"]  # where it went, give or take a tile
+        self.assertTrue(188 / 480 <= x0 <= 200 / 480 and 236 / 480 <= x1 <= 260 / 480, numbers["box"])
+        self.assertTrue(88 / 270 <= y0 <= 100 / 270 and 124 / 270 <= y1 <= 148 / 270, numbers["box"])
+        same = tiles.judge(self.WITH_OBJECT, noisy(self.WITH_OBJECT, 3), noise=noisy(self.WITH_OBJECT, 2))
+        self.assertEqual(same[0], "PASS")
+
+    def test_tiles_that_change_in_the_noise_pair_are_not_counted(self):
+        # Something animates in one corner: it differs in the noise pair and the candidate alike.
+        animated = self.WITH_OBJECT.copy()
+        animated[0:48, 0:60] = scene(3, (48, 60))
+        candidate = noisy(animated, 4)
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, candidate, noise=animated)[0], "PASS")
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, candidate, noise=self.WITH_OBJECT.copy())[0], "FAIL")
+
+    def test_without_a_noise_pair_only_noise_proof_results_are_judged(self):
+        same, gone = self.WITH_OBJECT.copy(), self.GROUND
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, same)[0], "PASS")
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, gone)[0], "INCONCLUSIVE")
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, gone, expect="changed")[0], "INCONCLUSIVE")
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, same, expect="changed")[0], "FAIL")
+        noise = noisy(self.WITH_OBJECT, 2)
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, gone, noise=noise, expect="changed")[0], "PASS")
+        self.assertEqual(tiles.judge(np.full((90, 160), 0.5), np.full((90, 160), 0.5))[0], "INCONCLUSIVE")
+        # A noise pair that changes everywhere can't rule anything out.
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, same, noise=scene(5, (270, 480)))[0], "INCONCLUSIVE")
+
+    def test_darkened_patches_fail_with_the_dark_metric(self):
+        # Many small dark specks: every tile darkens a little, under the tile threshold.
+        damaged = self.WITH_OBJECT.copy()
+        damaged[::8, ::8] = 0.0
+        noise = noisy(self.WITH_OBJECT, 2)
+        self.assertEqual(tiles.judge(self.WITH_OBJECT, damaged, noise=noise)[0], "PASS")
+        word, reason, _, numbers = tiles.judge(self.WITH_OBJECT, damaged, noise=noise, dark=20)
+        self.assertEqual(word, "FAIL")
+        self.assertIn("dark share rose", reason)
+        self.assertGreater(numbers["dark_candidate"] - numbers["dark_baseline"], 0.01)
+
+    def test_cli_compares_colour_inside_a_box(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            base = np.stack([self.WITH_OBJECT] * 3, axis=-1)
+            recoloured = base.copy()
+            recoloured[100:136, 200:248, 2] = 1 - recoloured[100:136, 200:248, 2]  # same place, other colour
+            paths = [save_image(tmp, f"{n}.png", img) for n, img in
+                     (("base", base), ("candidate", recoloured), ("noise", noisy(base, 2)))]
+            base_path, candidate, noise = paths
+            self.assertEqual(run_cli(tiles.main, [base_path, candidate, "--noise", noise])[0], 1)
+            self.assertEqual(run_cli(tiles.main, [base_path, candidate, "--noise", noise, "--box", "0,0,0.3,1"])[0], 0)
+            self.assertEqual(run_cli(tiles.main, [base_path, candidate, "--noise", noise, "--expect", "changed"])[0], 0)
+            self.assertEqual(run_cli(tiles.main, [base_path, candidate])[0], 2)
+            code, last = run_cli(tiles.main, [base_path, str(Path(tmp) / "missing.png")])
+            self.assertEqual((code, last.split(":")[0]), (2, "ERROR FileNotFoundError"))
+
+
+def ab_csv(fps, arms, extra=None):
+    """CSV text of windows in time order; extra: {column: [values]}."""
+    extra = extra or {}
+    lines = [",".join(["arm", "fps", *extra])]
+    for i, (arm, rate) in enumerate(zip(arms, fps)):
+        lines.append(",".join([arm, f"{rate:.6f}", *(f"{v[i]:.6f}" for v in extra.values())]))
+    return "\n".join(lines)
+
+
+def drifting(gain, n=8):
+    """A B A B ... in a scene that gets 4 fps heavier every window; B is `gain` faster than the
+    scene around it."""
+    arms = "AB" * (n // 2)
+    return [(60 - 4 * i) * (1 + gain if arm == "B" else 1) for i, arm in enumerate(arms)], arms
+
+
+class ABJudgeTests(unittest.TestCase):
+    def judged(self, text, metric="fps", covariate=None, **rule):
+        windows = ab.parse(text, covariate)
+        found = ab.compare(windows, metric, bool(covariate))
+        return ab.judge(ab.summarise(found), **rule), windows, found
+
+    def test_drifting_scene_is_judged_by_neighbouring_pairs_not_pooled_means(self):
+        fps, arms = drifting(0.08)
+        (word, reason), windows, found = self.judged(ab_csv(fps, arms, {"p95_ms": [1200 / f for f in fps]}))
+        pooled = {arm: np.mean([w["fps"] for w in windows if w["arm"] == arm]) for arm in "AB"}
+        self.assertLess(pooled["B"], pooled["A"])  # pooled means say B is slower
+        self.assertEqual(word, "PASS", reason)
+        self.assertEqual([p["refs"] for p in found], [[0, 2], [2, 4], [4, 6], [6]])
+        self.assertAlmostEqual(found[0]["fps"], 0.08)
+        self.assertAlmostEqual(found[0]["p95"], (1200 / fps[1]) / ((1200 / fps[0] + 1200 / fps[2]) / 2) - 1, places=6)
+        fps, arms = drifting(0.0)
+        self.assertEqual(self.judged(ab_csv(fps, arms))[0][0], "FAIL")
+
+    def test_too_few_pairs_or_too_much_spread_is_inconclusive(self):
+        word, reason = self.judged(ab_csv([50, 60, 50, 60, 50], "ABABA"))[0]
+        self.assertEqual(word, "INCONCLUSIVE")
+        self.assertIn("2 pairs (min 3)", reason)
+        # Pairs swing from -10% to +16%: no median can be trusted.
+        word, reason = self.judged(ab_csv([50, 58, 50, 45, 50, 58, 50, 45, 50], "ABABABABA"))[0]
+        self.assertEqual(word, "INCONCLUSIVE")
+        self.assertIn("spread", reason)
+
+    def test_worse_tail_or_too_few_faster_pairs_rejects_b(self):
+        fps, arms = drifting(0.08)
+        p95 = {"p95_ms": [1000 / f * (1.4 if arm == "B" else 1.2) for f, arm in zip(fps, arms)]}
+        word, reason = self.judged(ab_csv(fps, arms, p95))[0]
+        self.assertEqual(word, "FAIL")
+        self.assertIn("p95", reason)
+        word, reason = self.judged(ab_csv(fps, arms), min_share=1.0)[0]
+        self.assertEqual(word, "FAIL")
+        self.assertIn("75% of pairs faster", reason)
+
+    def test_work_minus_wait_shows_a_change_a_rate_lock_hides(self):
+        # The runtime holds both arms at 45 fps; B leaves 4 ms more of each frame to waiting.
+        arms = "ABABABAB"
+        text = ab_csv([45.0] * 8, arms, {"wait_ms": [4.0 if a == "A" else 8.0 for a in arms]})
+        (word, _), _, found = self.judged(text)
+        self.assertEqual(word, "FAIL")
+        work = (1000 / 45 - 8) / (1000 / 45 - 4) - 1
+        self.assertAlmostEqual(found[0]["work"], work, places=5)
+        self.assertEqual(self.judged(text, metric="work")[0][0], "PASS")
+        with text_file(text) as path:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(ab.main([path]), 1)
+        self.assertIn(f"work    frame - wait: median change {work:+.1%}", out.getvalue())
+        self.assertIn("try --metric work", out.getvalue())
+
+    def test_a_only_study_reports_the_noise_floor(self):
+        wobble = [50, 51, 49.5, 50.5, 50, 49, 50.5, 50]
+        with text_file(ab_csv(wobble, "A" * 8)) as path:
+            code, last = run_cli(ab.main, [path])
+            self.assertEqual(code, 0, last)
+            self.assertIn("noise floor", last)
+            self.assertEqual(run_cli(ab.main, [path, "--min-gain", "0.005"])[0], 1)
+
+    def test_covariate_mismatch_is_inconclusive(self):
+        fps, arms = drifting(0.08)
+        units = {"unit_count": [100 if a == "A" else 80 for a in arms]}
+        word, reason = self.judged(ab_csv(fps, arms, units), covariate="unit_count")[0]
+        self.assertEqual(word, "INCONCLUSIVE")
+        self.assertIn("covariate changed -20.0%", reason)
+
+    def test_cli_reads_json_lines_and_bad_input_exits_2(self):
+        fps, arms = drifting(0.08)
+        jsonl = "\n".join(json.dumps({"arm": a, "frame_ms": 1000 / f}) for a, f in zip(arms, fps))
+        with text_file(jsonl, ".jsonl") as path:
+            self.assertEqual(run_cli(ab.main, [path])[0], 0)
+        for bad in ("arm,fps\nA,50\nC,40", "arm,fps\nA,fast", "arm,p95_ms\nA,20"):
+            with text_file(bad) as path:
+                code, last = run_cli(ab.main, [path])
+                self.assertEqual((code, last.split(":")[0]), (2, "ERROR ValueError"), bad)
+
+
 class ScenarioExampleTests(unittest.TestCase):
     """Exercise the shipped expectations with observed outcomes, not requested inputs."""
 
@@ -665,7 +945,8 @@ class KitStructureTests(unittest.TestCase):
         # Space Marine 2 belongs in the writeup, not the reusable kit.
         banned = re.compile(r"SM2|sm2|Space Marine|Saber|Warhammer|Emperor|chainsword|\bJoe\b"
                             r"|Darktide|Fatshark|Stingray|Cult of the Lamb|Massive Monster|Rewired"
-                            r"|Mordor|Middle-earth|Talion|Celebrimbor|Uruk|Udun|LithTech|Monolith", re.I)
+                            r"|Mordor|Middle-earth|Talion|Celebrimbor|Uruk|Udun|LithTech|Monolith"
+                            r"|Dawn of War|\bDoW\d?\b", re.I)
         for path in self.kit_files():
             hit = banned.search(path.read_text(encoding="utf-8"))
             self.assertIsNone(hit, f"{path.relative_to(ROOT)}: {hit and hit.group(0)}")

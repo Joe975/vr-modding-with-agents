@@ -19,6 +19,10 @@ should print a verdict first, and you only open the evidence when the verdict is
 - Runs: an `expect` list in each scenario, judged by `scripts/check_expect.py`.
 - Traces: `scripts/trace_query.py` for a few columns around an event, never the whole file.
 - Flicker: `scripts/eye_flicker.py` on a both-eye recording, never the video itself.
+- Stale or flipped eyes: `scripts/eye_freshness.py` and `scripts/upright_check.py` (below).
+- Missing objects or a damaged picture: `scripts/tile_change.py`, tiles against a noise pair.
+- Performance A/B: `scripts/ab_judge.py` on interleaved windows
+  ([performance](references/performance.md)).
 - When an orchestrating agent hands a check to a worker or sub-agent, ask for the verdict lines
   and file paths back, not the evidence.
 - Exit codes: 0 PASS, 1 FAIL, 2 no result (an ERROR line, or frame_check's INCONCLUSIVE). Treat 2
@@ -81,6 +85,40 @@ Commands below run from the repo root, with the venv's Python.
   stereo stops, "frames submitted" keeps climbing. Run checkers should require the primary path
   (real stereo pairs from the stereo producer) and fail on any stop or fallback line. Prove each
   checker on a known-bad run before trusting its PASS.
+- **A stale eye passes every still check.** An eye that stopped rendering keeps its last image,
+  and an old image of the scene passes blank, golden, stereo and upright checks. One eye frozen
+  while the other moved went unnoticed until the human looked. Move the view and require both eyes
+  to change: two captures while a scripted head path holds still (the noise control), two while it
+  sways or yaws, for the mod's own eye snapshots and for the mirror. `scripts/eye_freshness.py`
+  judges the four captures:
+
+  ```
+  python .agents/skills/vr-mod-test-harness/scripts/eye_freshness.py --hold hold1.png hold2.png --move move1.png move2.png
+  ```
+
+  Side-by-side stereo captures (left eye on the left), or four per-eye images per option in the
+  order left, right, left, right. FAIL names the eye that didn't change; INCONCLUSIVE means the
+  hold pair itself moved (scene motion) or an eye has too little texture to judge.
+
+  Prove a new render path from a fresh launch, never only after a live switch from a working one:
+  the old path's last image stays in the target and passes. Keep the eyes rendering while the
+  runtime reports it shouldn't (an unworn headset), behind a test flag, so this runs with nobody in
+  the headset.
+- **An upside-down eye passes the frame check.** Engine render textures can be stored bottom-up,
+  and a flipped pair is still a valid stereo pair. Compare each mirror eye with the mod's own
+  snapshot from the same moment, as is and flipped; the as-is match must win clearly.
+  `scripts/upright_check.py` does that:
+
+  ```
+  python .agents/skills/vr-mod-test-harness/scripts/upright_check.py mirror.png left_snapshot.png --half left
+  ```
+
+  It scores the mirror as is, upside down, mirrored and rotated, tolerating a different size and
+  a cropped mirror. FAIL names the flip; INCONCLUSIVE means no orientation matched or two tied
+  (a flat or symmetric scene).
+
+  A flip folded into the projection (swapping the up and down angles) costs nothing but depends on
+  the runtime honouring it; check both eyes after any runtime update.
 - **A crop passes a size check.** An eye image of the right size with no letterbox can still be
   the left half of a wider frame at twice the magnification. Compare aspect at every stage (swap
   chain, eye copies, colour targets, upscaler input) and compare a capture against a known whole
@@ -150,6 +188,16 @@ again whenever another mod is installed alongside.
 while the result is wrong (the weapon tens of degrees off). Assert what the player would see. When
 a fault turns up, reread the numbers in the last passing checks: it's often already there, in a
 column nobody asserted.
+
+**A probe that skips a stage can't find its bugs.** Scripted input that enters below the mod's
+per-frame controller update, or aims straight at a screen pixel instead of casting a tracked ray,
+passes while the human fails at the stages it skipped: occlusion, eye-to-game mapping, re-arming
+after a load. A still scripted head hides every bug caused by the view or the game camera following
+the head. Feed tracked-space poses where real controllers enter, move the head during the action,
+and write down which stages each probe bypasses. Details:
+[references/test-driver.md](references/test-driver.md#take-the-real-path). When scripts pass and the
+human still fails, record the human's own session press by press
+([playtest loop](../vr-playtest-loop/SKILL.md#recording)) rather than writing another script.
 
 ## Measure and record
 
@@ -240,6 +288,22 @@ slots, and anything the game derives from a slot number then indexes out of rang
   combat). Before blaming your own patches for a crash that appears with stereo, trace the
   engine's per-render callbacks in mono and in stereo, with thread and frame numbers. Write "the
   second render adds no calls" in the docs only after measuring it.
+- **A render hook can damage the picture without crashing.** Patching a method inside the render
+  pipeline (its culling step, say) can change what every camera draws, the game's own flat view
+  included: darkened patches, missing lights, no error anywhere. After adding any render-pipeline
+  hook, capture the flat view with the hook, without it and with no mod at all, and compare by
+  tiles against a noise pair, with a dark-pixel share for darkening:
+
+  ```
+  python .agents/skills/vr-mod-test-harness/scripts/tile_change.py nomod.png hooked.png --noise nomod2.png --dark 20
+  ```
+
+  `--expect same` (the default) fails when more than `--max-tiles` tiles changed beyond the noise
+  pair or the dark share rose; `--expect changed` checks a toggle really did something. Whole-image
+  correlation is printed for comparison only: it stays near 0.98 with a building gone.
+
+  Every cost or speed-up measured while a damaging hook was installed is void; mark those numbers
+  retracted in `STATUS.md` rather than leaving them beside good ones.
 
 ## The image matches the camera
 
@@ -304,6 +368,16 @@ field that does, and assert each one equals the eye's value during the eye rende
 - **Launcher**: installs the mod, launches straight into a test scene if the game has a modders'
   autostart or scene argument, waits with a deadline, collects logs, trace and snapshots into a
   per-run folder, and always removes the mod afterwards.
+- **The launcher proves which build runs.** Log the hash of every mod binary it installs at launch,
+  and refuse to start (or update first) when an installed copy differs from the build under test.
+  A playtest on a stale installed copy costs a headset session and teaches nothing.
+- **Unattended runs.** A free lease isn't a free machine: check for game, runtime and other test
+  processes by executable path before launching. Snapshot the runtime and game settings you change,
+  including keys that were absent, set them through the runtime's own API, and restore and verify
+  them afterwards. Honour a STOP file during waits, cap each trial's time, stop the run if cleanup
+  fails, and stop only processes the run started (by ID, never by name). Verify a scenario by its
+  internal name, not its menu position. The first mirror grab after a launch can still hold the
+  previous process's image; discard it.
 - **Fake eyes**: a synthetic mode with per-frame head poses and per-eye projections so stereo code
   runs with no headset attached. Copy the target headset's per-eye field of view, asymmetry
   included (or the widest headset you support). Symmetric, narrow fake eyes hide everything that

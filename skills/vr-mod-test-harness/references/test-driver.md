@@ -53,6 +53,29 @@ requesting its output action directly only tests downstream mapping. For physica
 lever, replay poses through the real interaction code, rather than setting the game object's
 transform from the driver. Context changes must follow the game's real entry/exit path.
 
+## Take the real path
+
+A driver that enters later than real controllers do tests less than it seems to:
+
+- **Enter where real samples enter.** Inject tracked-space controller poses before the mod's
+  per-frame controller update, not after it. A driver that skips that update never sees its
+  re-arming, smoothing or loss handling, and a bug there (input dead after a load) can be reported
+  again and again while every script passes.
+- **Cast the ray, don't pick the pixel.** For pointing, give the driver a hand pose and let the
+  mod's own ray, occlusion and eye-to-game mapping run. A probe that aims through the game's
+  viewport at a known pixel never meets occlusion or a mapping fault.
+- **Move the head.** A held scripted head is a sensible default for repeatability, but it hides
+  every bug caused by the view or the game camera following the head (a pan on the frame a button
+  is released, say). Give each pointing or camera scenario a variant with a scripted head path
+  (sway, yaw, a look across the scene) during the action.
+- **Record what each probe bypasses** beside the scenario, so a pass is read as covering only the
+  stages it ran.
+- **Read outcomes from the game.** For orders, selections and placements, read the game's own
+  state (its order queue with active and queued targets, its selection set) rather than the mod's
+  request. Give the verifier controls that must fail: the exact target, a target a few centimetres
+  off, a missing order, a duplicate, the wrong action, and a signed-axis case that catches a
+  flipped coordinate convention.
+
 These are contracts to implement in the mod, not a driver supplied by this kit. Reject unknown
 actions, axes or unsupported pose fields instead of silently ignoring them. Extend the schema
 only for inputs the mod actually needs.

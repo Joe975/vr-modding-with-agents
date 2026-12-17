@@ -65,6 +65,12 @@ line and a fix, one button whose label says what it will do, and nothing of the 
   uninstall; reject any path that escapes the game folder. If the modded launch differs from
   the store's (for example starting the exe directly, without its anti-cheat), say so in the
   window as well as the README, with the tested scope.
+- **Or run from a private copy of the game.** Where the mod loader must sit beside the executable,
+  the installer can copy the game's executables and loader files into the player's app-data
+  folder and link (junction) the large store data folders, so the store folder is never written.
+  Expect the OS firewall to ask about the new executable path on first run; say so in the window.
+  A loader the mod needs but can't redistribute patched can be downloaded by hash and patched on
+  the player's machine, with pinned input and output hashes.
 - **Preflight with plain fixes.** Game folder from the store's registry and library files, with
   a Change button; store client running; the right VR runtime active; another overlay or proxy
   DLL beside the exe (name it, say to remove it); store client or runtime running elevated; game
@@ -73,6 +79,9 @@ line and a fix, one button whose label says what it will do, and nothing of the 
 - **Preserve the player's settings across updates.** Calibrations and per-user config go in a
   preserve list and are merged per key: values the player changed stay, new keys and changed
   defaults come from the release. Keep the release's own copy alongside as the merge base.
+  Include files the mod writes at runtime (a saved HUD layout, a dashboard config), not just the
+  ones it ships, and test an update over a fake game folder holding every such file: an update
+  that rewrote the mod folder lost a player's layout.
 - **Startup feedback.** A modded launch can take minutes. Tail the mod's log for phase markers
   (shaders compiling, VR session ready) and show them, so nobody assumes it hung. Read only the
   new lines each poll: rescanning the whole log every half second grows until it takes a CPU core
@@ -96,6 +105,14 @@ line and a fix, one button whose label says what it will do, and nothing of the 
 - **Gate publishing on recorded permission.** The publish script refuses to run until a dated,
   quoted permission (or the human's explicit decision to proceed without one) is recorded in a
   versioned file, and checks the target repo's visibility is what was intended.
+- **Ship what you tested.** Build the public binary from the clean public export, then compare it
+  with the tested build (compiled method bodies or a normalised disassembly, not file hashes, which
+  differ with build paths) and refuse to publish on any difference. After uploading, download the
+  published asset again and check its hash against the manifest. A local launcher that finds an
+  installed copy different from the package should update it or refuse, never run it.
+- **Windows PowerShell 5.1 publish scripts:** judge native tools (git, the GitHub CLI, compilers)
+  by their exit code. Windows PowerShell turns anything they write to stderr into an error record,
+  so a script that stops on errors aborts on a progress message.
 - **Test it like the rest of the mod:** fixture zips, fakes for the system checks (an
   environment variable that pretends a process is elevated), parity tests between the installer
   launch and the dev launcher, an off-screen render of the window for review. Tests that need a

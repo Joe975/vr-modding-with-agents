@@ -21,6 +21,13 @@ in config, traces and tests. Confirm the game consumed the input and performed t
   held or context-specific meaning. Tell the human a binding is free only once the dump says so.
 - Neutralise output on focus/tracking loss and adopt the new input route if the game recreates
   it. Require release/re-arm before a held controller input becomes a new context's action.
+- **Re-arm each control on its own release.** After a load or context change, each trigger, grip
+  and button must cross its own release threshold before it can act again. Don't wait for every
+  control to read neutral together: analog grips rest above zero (0.4 is common with a relaxed
+  hand), so that rule blocks every trigger press after a load until the player happens to open the
+  hand. Clear pending inputs at both edges of a loading screen, and never turn a control held
+  through it into a fresh click. "Press any key" screens must accept buttons even before tracked
+  poses arrive.
 - **Check what a game button does when held.** Many mean one thing tapped and another held (dodge,
   then sprint), and anything the mod adds to the press, such as a synthesised stick direction, stays
   on for the whole hold. If the held meaning isn't wanted, let go of the native button at a cap just

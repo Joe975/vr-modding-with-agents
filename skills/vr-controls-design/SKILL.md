@@ -52,6 +52,8 @@ reason. Get the human's choices before building gestures, respecting choices alr
 
 - [Objects, tools, puzzles and vehicles](topics/interaction-patterns.md): read for interaction or
   context changes beyond character combat.
+- [Cursor-driven games: strategy, top-down and tabletop](topics/cursor-and-strategy.md): read if
+  the game is played with a mouse cursor over the world.
 - [Body zones: holsters and belts](topics/body-zones.md): read if body-mounted selection is chosen.
 - [Consumables and throwables](topics/consumables-throwables.md): read if those actions exist.
 - [Weapons and combat](topics/combat.md): read if the game has ranged attacks, melee or defence.

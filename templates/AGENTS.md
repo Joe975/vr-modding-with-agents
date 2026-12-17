@@ -27,6 +27,13 @@ Project scope: [user's chosen modes and relevant publisher guidance; see RESEARC
 - **Look, don't count.** A submission counter going up isn't proof an image reached the headset.
   Check both eyes with `frame_check.py` (test-harness skill) and a known-bad `--reject` or golden
   `--ref`; only VERDICT PASS confirms. INCONCLUSIVE means it couldn't tell, not that it worked.
+  A frozen or upside-down eye passes still checks: never call an eye good without
+  `eye_freshness.py` under a moving scripted head and `upright_check.py` against the mod's snapshot.
+- **When scripts pass and the human still fails, record the human.** Turn on the per-press
+  controls recording for the next playtest instead of writing another script, and archive the
+  session's logs before the next launch overwrites them.
+- **Check the build you launch.** The launcher logs the mod binary's hash and refuses an installed
+  copy that differs from the build under test.
 - **Verdicts before evidence.** Every image and log you read is re-sent with every later request.
   Read check verdicts and summaries first; open an image (the failure preview) or query the
   trace only when a check fails. Hand checks and per-issue work to fresh sub-agents or worktree

@@ -15,7 +15,18 @@ motion this approach is intended to avoid. Verify comfort with the human.
 - World scale as a setting (1/10 scale is a tabletop starting point, not a required scale).
   Changing scale must keep the eyes on the floor at the player's real eye height; scaling about
   the camera lifts them metres above the miniature. Grounded presets (life size, a tabletop
-  scale, a giant scale) cycled on a button are easier to get right than a free grab.
+  scale, a giant scale) cycled on a button are easier to get right than a free grab. A free
+  two-hand scale should pivot on the ground point under the laser or between the hands, sampled
+  once per gesture, and travel speed should rise as the world grows (inverse square root of the
+  scale ratio, capped at 5x, is a start).
+- **The game draws only what its own camera sees.** Many games hide or drop the detail of objects
+  outside the native camera's view, which is far narrower than a headset's. Units and buildings
+  then vanish from the edges of the table while their shadows stay; widening the native field of
+  view may change nothing. Test it: lock the eyes in place, move the native camera away, and count
+  image tiles that changed beyond a noise pair (`tile_change.py` in the
+  [test harness](../../vr-mod-test-harness/SKILL.md)). Whole-image correlation can stay near 0.98
+  with a whole building gone. Fix with the game's minimum detail or visibility override while
+  stereo runs, and check gameplay visibility rules such as fog of war still apply.
 - Stable anchor relative to a chosen area or subject; recentre puts the view back in front.
   Place the table only from a worn headset: an unworn one on a desk reads a head height well below
   standing or seated, and a table placed from it is seen from underneath. Wait for the runtime's
@@ -35,7 +46,9 @@ motion this approach is intended to avoid. Verify comfort with the human.
   pair, and drop a waiting request on a view change, since a recentre landing in an embodied view
   can take a body-scale reading.
 - Keep existing input unless tracked selection is chosen. For pointing, dragging or issuing
-  commands, see [interaction patterns](../topics/interaction-patterns.md).
+  commands, see [interaction patterns](../topics/interaction-patterns.md); for games played with a
+  mouse cursor, [cursor-driven games](../topics/cursor-and-strategy.md), which also covers keeping
+  the game's own camera on what the player looks at.
 - **HUD:** ask early how the human wants health, prompts and menus shown; it's part of choosing
   this view. A copy of the whole flat screen floating in gameplay (picture in picture) is not a
   default: it reads as a bug and duplicates the world. Extract the HUD alone instead: retarget the
@@ -43,5 +56,8 @@ motion this approach is intended to avoid. Verify comfort with the human.
   a layer in front of and slightly below the table. Check that markers the game positions in
   screen space (target rings, name tags) still land on their subjects, or drop them from the
   layer. Menus and loading screens, where the world isn't shown, can use a large flat panel.
+  Where the HUD is the main control surface, split it into grabbable panels
+  ([cursor-driven games](../topics/cursor-and-strategy.md#the-hud-is-the-control-surface)).
+- Keep flying, turning and scaling during the game's pause.
 - Optional shoulder variant: a closer over-the-shoulder anchor, same rules.
 - Cutscenes: hold the anchor steady or show them on a panel; see [defaults](../topics/defaults.md).

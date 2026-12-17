@@ -18,6 +18,8 @@ Verify the game's selected target and resulting state, not just the mod's highli
 - **Inventory or strategy selection:** a hand ray can replace a cursor without grabbing world
   objects. Preserve hover, click, drag, cancel and scroll semantics where the UI needs them.
   Confirm the selected item/unit and command outcome, including accidental double activation.
+  For games played with a cursor over the world, read
+  [cursor-driven games](cursor-and-strategy.md).
 
 ## The game targets from its own camera
 

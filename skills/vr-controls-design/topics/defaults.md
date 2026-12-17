@@ -90,6 +90,8 @@ them; a cockpit, external view or cursor-driven game need not use character loco
   one side or too big to see all at once: check menus with an eye snapshot, not just a log line.
   The button that opens a menu should close it. Gameplay habits land as menu navigation (triggers
   change tabs, the stick moves a cursor), so an accidental pause gets reported as a stuck game.
+- **Controls card:** a panel listing the VR controls for the current context, toggled on a button
+  the binding dump shows free. Players forget a mapping between sessions, and a new one more so.
 - **Cutscenes and scripted views:** detect when the game takes camera control (prefer its cinematic
   state over guessing from camera distance), keep the horizon level, and don't let head turns
   swing a camera that's far from the character. A scripted camera flying through the level is a

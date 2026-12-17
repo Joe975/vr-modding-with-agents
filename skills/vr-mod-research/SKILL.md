@@ -99,6 +99,21 @@ or deadlock. Record such early calls and replay them after the first real factor
 loaded the system DLL. Test the proxy with the game's real compatibility settings, not only a
 clean process.
 
+Engines with a managed scripting layer and a plugin loader (for example a Harmony-style patcher
+over an ahead-of-time compiled runtime such as IL2CPP) have their own traps. Prove each in a
+throwaway build before designing around it:
+
+- Injecting new classes into the runtime can crash; prefer plain objects and callbacks.
+- Patching a method with a non-blittable `out` struct parameter can crash at call time.
+- A method the compiler inlined never fires its patch, with no error. Confirm each patch fires
+  with a call counter before trusting it.
+- For a per-frame tick, a postfix on a parameterless engine update method the game already runs is
+  the robust choice.
+- Patches inside the render pipeline can damage the picture for every camera; check the flat view
+  after adding one (test harness, "A render hook can damage the picture without crashing").
+- Release players may lack profiler markers and ignore per-camera render-setting overrides that
+  read back as set. Toggle a feature at its source and check the image changed.
+
 ## Output
 
 Write `RESEARCH.md` with sources for every claim:
