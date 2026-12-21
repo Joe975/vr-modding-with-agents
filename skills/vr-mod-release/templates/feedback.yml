@@ -1,0 +1,85 @@
+# Playtest feedback form for the mod's public GitHub repo.
+# GitHub only reads issue forms from .github/ISSUE_TEMPLATE/ in that repo, so copy this file to
+# .github/ISSUE_TEMPLATE/feedback.yml there and make sure the public export ships it.
+# Replace every <...> placeholder: the mod name, a real ZIP name, and the game areas list.
+# The file is valid as-is, but players would see the placeholders.
+name: Playtest feedback
+description: Report a bug, a comfort or controls problem, or an idea for <Mod name>.
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. One problem per issue is easiest to fix, but a list of notes is fine too.
+        Issues are public. Check screenshots and saved reports for personal details before posting.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback is this?
+      multiple: true
+      options:
+        - Bug or crash
+        - Controls
+        - Comfort or motion
+        - Performance
+        - Install, update or uninstall
+        - Idea or general notes
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod version
+      description: From the ZIP name, for example <ZIP name example>.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: headset
+    attributes:
+      label: Headset
+      options:
+        - Valve Index
+        - Meta Quest with Steam Link
+        - Meta Quest with Link or Air Link
+        - Meta Quest with Virtual Desktop
+        - Other (say which below)
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      placeholder: RTX 4070
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in the game?
+      multiple: true
+      # Mod author: replace the <Game area> lines with the game's own screens and modes
+      # (hub, map, mission, cutscene...). Keep the first and last options.
+      options:
+        - Launcher or installer
+        - Main menu
+        - <Game area 1>
+        - <Game area 2>
+        - <Game area 3>
+        - Dialogue or cutscene
+        - Other
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Your notes. For a bug, include the last thing you did before it went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots, videos or report
+      description: Drag files in here. For a bug, attach the report or newest log your launcher produces after you exit the game. Link long videos instead of uploading them.

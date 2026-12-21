@@ -68,6 +68,7 @@ and `.gitignore` edits.
 | [skills/vr-controls-design](skills/vr-controls-design/SKILL.md) | Controls | Game capabilities, camera/input choices, interaction patterns and applicable defaults |
 | [skills/vr-mod-game-patches](skills/vr-mod-game-patches/SKILL.md) | Game patches | Pinning the game build, one table for every address, porting it with a binary diff, a live check a fallback can't fool |
 | [skills/vr-mod-release](skills/vr-mod-release/SKILL.md) | Sharing | The player package (installer, launch profile, updates) and a public repo with none of the game's code in it |
+| [skills/vr-mod-release/templates/feedback.yml](skills/vr-mod-release/templates/feedback.yml) | Sharing | Playtest feedback issue form for the mod's public repo (goes in `.github/ISSUE_TEMPLATE/`) |
 | [checklists/before-publishing.md](checklists/before-publishing.md) | Sharing | EULA, modding policy, anti-cheat, redistribution |
 
 **By hand:** copy the `.md` files in `templates/` to your repo's root and `templates/gitignore`

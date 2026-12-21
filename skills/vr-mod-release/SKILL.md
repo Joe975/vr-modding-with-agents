@@ -145,3 +145,6 @@ or defaults, as well as the first release:
   mod, the tested online scope. Developer setup second.
 - Code signing for the proxy DLL, or a README note about SmartScreen and antivirus warnings.
 - Issues on, a tag, a version file and release notes.
+- A playtest feedback form: fill in [templates/feedback.yml](templates/feedback.yml) and put it at
+  `.github/ISSUE_TEMPLATE/feedback.yml` in the public repo (GitHub reads forms only from there);
+  check the public export ships it.

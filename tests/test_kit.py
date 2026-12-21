@@ -925,8 +925,47 @@ class RenderingReviewTests(unittest.TestCase):
         self.assertTrue(any(not ok for ok, _ in expect.check(rules, metrics)))
 
 
+class FeedbackFormTests(unittest.TestCase):
+    """The playtest feedback issue form keeps a shape GitHub accepts (no YAML parser needed)."""
+
+    FORM = ROOT / "skills" / "vr-mod-release" / "templates" / "feedback.yml"
+    TYPES = {"markdown", "input", "textarea", "dropdown", "checkboxes"}
+
+    def items(self, text):
+        body = text.split("\nbody:\n", 1)[1]
+        items = []
+        for chunk in re.split(r"(?m)^  - type: ", body)[1:]:
+            kind = chunk.split("\n", 1)[0].strip()
+            found = re.search(r"(?m)^    id: (\S+)$", chunk)
+            options = re.search(r"(?ms)^      options:\n((?:        - .+\n?)+)", chunk)
+            opts = re.findall(r"(?m)^        - (.+)$", options.group(1)) if options else []
+            items.append((kind, found.group(1) if found else None, opts))
+        return items
+
+    def test_form_has_valid_items_and_keeps_the_privacy_note(self):
+        text = self.FORM.read_text(encoding="utf-8")
+        for key in ("name", "description", "body"):
+            self.assertRegex(text, rf"(?m)^{key}:", key)
+        self.assertNotIn("\t", text)
+        self.assertIn("Issues are public", text)
+        self.assertIn(".github/ISSUE_TEMPLATE/", text)
+        items = self.items(text)
+        self.assertGreater(len(items), 3)
+        ids = [i for kind, i, _ in items if kind != "markdown"]
+        self.assertNotIn(None, ids, "every field needs an id")
+        self.assertEqual(len(ids), len(set(ids)), "ids must be unique")
+        for kind, item_id, opts in items:
+            self.assertIn(kind, self.TYPES)
+            if item_id:
+                self.assertRegex(item_id, r"^[A-Za-z0-9_-]+$")
+            if kind == "dropdown":
+                self.assertTrue(opts, item_id)
+                self.assertEqual(len(opts), len(set(opts)), item_id)
+                self.assertNotIn("None", opts, "GitHub reserves None")
+
+
 class KitStructureTests(unittest.TestCase):
-    def kit_files(self, suffixes=(".md", ".py", ".txt", ".json", ".cpp")):
+    def kit_files(self, suffixes=(".md", ".py", ".txt", ".json", ".cpp", ".yml")):
         # Everything a user copies: the README, templates, skills and checklists (not these tests).
         for path in ROOT.rglob("*"):
             rel = path.relative_to(ROOT).parts
