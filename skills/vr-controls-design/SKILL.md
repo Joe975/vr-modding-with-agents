@@ -57,6 +57,9 @@ reason. Get the human's choices before building gestures, respecting choices alr
 - [Body zones: holsters and belts](topics/body-zones.md): read if body-mounted selection is chosen.
 - [Consumables and throwables](topics/consumables-throwables.md): read if those actions exist.
 - [Weapons and combat](topics/combat.md): read if the game has ranged attacks, melee or defence.
+- [Crosshair](topics/crosshair.md): read if the head, the camera and the weapon can point different ways.
+- [Camera takeovers](topics/camera-takeovers.md): read if the game pulls its camera away during play,
+  or has a pause or photo mode to look around in.
 
 For each mapping, keep controller input or motion, intended game action, integration output and
 observed game result distinct. A recognizer firing or a button being sent doesn't prove success.
