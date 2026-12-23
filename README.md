@@ -115,31 +115,15 @@ The existing `STATUS.md` template holds their evidence matrix and workaround reg
 no extra setup files. The release skill checks the built package's effective defaults against
 that evidence. Missing hardware or measurements remain explicit gaps, not compatibility claims.
 
-**Status:** distilled from one complete mod build. Not yet tested from a clean checkout in both
-agents, so expect rough edges. The voice capture, interleave, frame check, trace query,
-expectation, eye flicker, eye freshness, upright, tile change and A/B judge scripts have unit tests (`tests/test_kit.py`); the live microphone path
-and the both-eye mirror recorder have only been used on one machine.
-The 2026-10-20 revision separates game capabilities, camera and input choices, and adds cross-genre
-scenario examples tested against representative passing/failing metrics. These are contract tests,
-not live validation in multiple games. The 2026-10-22 revision adds the release skill (player
-package, public-repo cleanup), distilled from a release being prepared, not one that has shipped.
-The 2026-11-22 revision adds lessons from two more builds that started from this kit (a tabletop
-view of a third-person game, and a first-person game with tracked aiming): camera fields that
-must match the eye, external-view HUDs, an early headset gate, crash soaks and a crash ledger,
-and `frame_check.py` same-pose and near/far checks.
-The 2026-11-28 revision adds lessons from a third build (a third-person action game on D3D11):
-a [player sim](skills/vr-mod-test-harness/references/player-sim.md) that freezes the game
-between turns so a vision model can play it and make a save past the intro, judging save
-progress, SteamVR rejecting layers from a DXGI 1.0 factory, early proxy calls from app-compat
-shims, CPU-built per-object matrices, and per-frame inputs that differ between two render
-passes. Seen in one game so far.
-The 2026-12-17 revision adds lessons from a fourth build (a real-time strategy game on Unity's
-HD render pipeline, played as a tabletop with hand rays): a
-[cursor-driven games](skills/vr-controls-design/topics/cursor-and-strategy.md) page (the game's
-camera as its eye, ray-to-click, drag thresholds, HUD panels), eye freshness and upright checks,
-render hooks that damage the picture, probes that skip stages, recording the human's presses,
-free performance wins and neighbour-paired A/B judging, with four new scripts. Seen in one game
-so far.
+**Status:** lessons from several mod builds on different engines and kinds of game. Expect rough
+edges. The numbers are starting defaults, most of them seen in one or two games, so calibrate them
+on yours. The newest parts (releasing, cursor-driven games, the player sim) have the least use
+behind them.
+
+The Python scripts have unit tests (`tests/test_kit.py`), mostly on made-up images and data. The
+scenario examples test the pass conditions, not a live game. The voice capture's microphone path and
+the both-eye mirror recorder have only been used on one machine. If a script gives a wrong verdict,
+please open an issue with the capture.
 
 **Licence:** [MIT](LICENSE). Use it, change it, ship it in your own mods, commercial or not; just
 keep the copyright notice with any copies of the kit itself.
