@@ -87,11 +87,12 @@ Don't default to alternate-eye because it's quicker to get running. If the game 
 same-frame, time spent on alternate-eye is mostly wasted. If same-frame looks possible, recommend
 it and say what's needed.
 
-## 5. Prove the hook cheaply
+## 5. Plan a cheap first proof
 
-Before any headset work, the first experiment is on the flat screen: shift the camera by a known
-amount and check the scene moves by the predicted fraction of the screen width. That one test
-shows the camera hook is real before anything else is built on it.
+Write this into the plan; build it once the human has agreed. Before any headset work, the first
+experiment is on the flat screen: shift the camera by a known amount and check the scene moves by
+the predicted fraction of the screen width. That one test shows the camera hook is real before
+anything else is built on it.
 
 A `dxgi.dll` proxy can be called before the game's own code runs: Windows app-compat shims may
 call into dxgi during process start-up. Loading the real DLL there, or in `DllMain`, can crash

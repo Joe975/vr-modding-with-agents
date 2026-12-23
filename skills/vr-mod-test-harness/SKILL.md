@@ -235,8 +235,9 @@ human still fails, record the human's own session press by press
 
 - **Soak before "ready".** A build isn't ready for a playtest until it has run several minutes of
   the heaviest gameplay it supports (combat with effects, crowds, fast traversal) over several
-  fresh launches, with the crash count recorded. A few shots in a test room misses crashes that
-  only come under load. Two to three fresh launches of five minutes each is a starting gate; a
+  fresh launches, with the crash count recorded. The five-minute first headset look comes earlier
+  and doesn't wait for this ([playtest loop](../vr-playtest-loop/SKILL.md)). A few shots in a test
+  room misses crashes that only come under load. Two to three fresh launches of five minutes each is a starting gate; a
   driver or development autopilot that plays the scene makes it cheap.
 - **Count crashes per condition, alternating fresh launches.** Crashes are rare events: compare a
   suspect switch on and off over alternating fresh launches, and report launches, minutes and
