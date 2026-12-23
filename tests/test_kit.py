@@ -578,7 +578,8 @@ class EyeFlickerTests(unittest.TestCase):
         left = game_frames(30, lambda t, rgb: spark_and_one_eye_loss(t, rgb, 0), repeat=1)
         right = game_frames(30, lambda t, rgb: spark_and_one_eye_loss(t, rgb, 22), repeat=1)
         times = flicker.clock_seconds("20:05:10") + np.arange(30) * 0.0333  # game frame 20 at 10.666
-        lines, worst = flicker.summarise(left, right, times, marks, events=True)
+        lines, worst, fewest = flicker.summarise(left, right, times, marks, events=True)
+        self.assertLess(fewest, 12)  # the shorter condition, not the whole recording
         sections = "\n".join(lines).split("== ")
         self.assertEqual([s.splitlines()[0] for s in sections[1:]], ["before marks", "fix off", "fix on"])
         self.assertIn("right-only 1", sections[2])
@@ -599,7 +600,8 @@ class EyeFlickerTests(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(flicker.main([str(prefix), "--max-one-eye", "2"]), 1)
-                self.assertEqual(flicker.main([str(prefix), "--from", "20:05:10.700", "--max-one-eye", "2"]), 0)
+                self.assertEqual(flicker.main([str(prefix), "--from", "20:05:10.700", "--max-one-eye", "2",
+                                               "--min-frames", "5"]), 0)
                 try:
                     from PIL import Image
                 except ImportError:
@@ -610,6 +612,35 @@ class EyeFlickerTests(unittest.TestCase):
             self.assertEqual(len(saved), 1)
             with Image.open(saved[0]) as strip:
                 self.assertEqual(strip.size, (2 * EYE_W, 3 * EYE_H))
+
+    def test_a_recording_without_new_frames_in_both_eyes_cannot_pass(self):
+        # No blips in a frozen eye, a waiting screen or a second of video proves nothing.
+        import tempfile
+        live, frozen = game_frames(130, repeat=1), game_frames(1, repeat=130)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, left, right, code, word in (("live", live, live, 0, "PASS"),
+                                                  ("frozen", frozen, frozen, 2, "INCONCLUSIVE"),
+                                                  ("one", frozen, live, 2, "INCONCLUSIVE"),
+                                                  ("short", live[:40], live[:40], 2, "INCONCLUSIVE")):
+                prefix = Path(tmp) / name
+                write_stream(prefix, left, right)
+                got, last = run_cli(flicker.main, [str(prefix), "--max-one-eye", "1"])
+                self.assertEqual((got, last.split()[0]), (code, word), name)
+
+    def test_a_half_written_last_frame_is_dropped(self):
+        import tempfile
+        live = game_frames(20, repeat=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp) / "killed"
+            write_stream(prefix, live, live)
+            for suffix, cut in ((".rgb", 1000), (".times", 9)):
+                path = Path(f"{prefix}{suffix}")
+                path.write_bytes(path.read_bytes()[:-cut])
+            self.assertEqual(len(flicker.load_stream(prefix)[2]), 19)
+
+    def test_marks_without_a_leading_clock_are_an_error(self):
+        with self.assertRaisesRegex(ValueError, "HH:MM:SS"):
+            flicker.read_marks(["2026-10-18 20:05:10 fix on"])
 
     def test_a_stream_that_cannot_be_measured_exits_2_not_1(self):
         import tempfile

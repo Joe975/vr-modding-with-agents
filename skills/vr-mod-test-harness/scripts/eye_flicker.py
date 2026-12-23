@@ -22,8 +22,11 @@ image's mean, which would drop a frame where one cell blips while the view is st
 local clock as <prefix>.times (for example grepped from the mod's log). --same-pose reports the
 difference between the eyes after the best horizontal shift, for a run where both eyes render the
 same pose. --max-one-eye prints a PASS/FAIL line and exits 1 when either eye's one-eye rate (per
-100 game frames) is above it. An ERROR line and exit code 2 mean it couldn't measure (missing
-stream files, no frames in the --from/--to window). Thresholds are starting defaults.
+100 game frames) is above it. Without a blip over the limit it needs --min-frames game frames from
+each eye (in each marked condition): a frozen eye, a waiting screen or a few seconds of video has no
+blips either, so that is INCONCLUSIVE, exit code 2. An ERROR line and exit code 2 mean it couldn't
+measure (missing stream files, no frames in the --from/--to window). Thresholds are starting
+defaults.
 """
 from __future__ import annotations
 
@@ -145,6 +148,8 @@ def read_marks(lines):
         m = CLOCK.match(line.strip())
         if m:
             marks.append((clock_seconds(m.group(0)), line.strip()[m.end():].strip() or "unlabelled"))
+    if not marks:
+        raise ValueError("no marks: each line must start with HH:MM:SS[.mmm], then a label")
     return sorted(marks)
 
 
@@ -156,11 +161,15 @@ def labels_at(times, marks):
 
 
 def load_stream(prefix):
-    """(left frames, right frames, local clock seconds per frame, info) from a mirror stream."""
+    """(left frames, right frames, local clock seconds per frame, info) from a mirror stream. A
+    recorder that was killed leaves its last frame or time line half written: drop that."""
     prefix = Path(str(prefix).removesuffix(".rgb").removesuffix(".json").removesuffix(".times"))
     info = json.loads(Path(f"{prefix}.json").read_text())
-    frames = np.fromfile(f"{prefix}.rgb", np.uint8).reshape(-1, info["height"], info["width"], 3)
-    times = np.array([clock_seconds(line.split()[1]) for line in Path(f"{prefix}.times").read_text().splitlines() if line.strip()])
+    data = np.fromfile(f"{prefix}.rgb", np.uint8)
+    size = info["height"] * info["width"] * 3
+    frames = data[:len(data) // size * size].reshape(-1, info["height"], info["width"], 3)
+    whole = Path(f"{prefix}.times").read_text().rpartition("\n")[0]
+    times = np.array([clock_seconds(line.split()[1]) for line in whole.splitlines() if line.strip()])
     n = min(len(frames), len(times))
     eye = info["eye_width"]
     return frames[:n, :, :eye], frames[:n, :, eye:], times[:n], info
@@ -171,7 +180,8 @@ def per100(count, frames):
 
 
 def summarise(left, right, times, marks=(), events=False):
-    """Report lines and the worst one-eye rate per 100 game frames."""
+    """Report lines, the worst one-eye rate per 100 game frames, and the fewest game frames either
+    eye showed (in any marked condition)."""
     gl, gr = luma(left), luma(right)
     per_eye = {}
     for name, gray in (("left", gl), ("right", gr)):
@@ -180,13 +190,15 @@ def summarise(left, right, times, marks=(), events=False):
         per_eye[name] = (times[keep[1:-1]], up, down, motion)
     only_left, only_right, keep = one_eye_flags(gl, gr)
     joint_times = times[keep[1:-1]]
-    lines, worst = [], 0.0
+    lines, worst, fewest = [], 0.0, None
     for label in dict.fromkeys(labels_at(times, marks)) if marks else [None]:
         if label is not None:
             lines.append(f"== {label}")
         for name, (t, up, down, motion) in per_eye.items():
             sel = labels_at(t, marks) == label if label is not None else np.ones(len(t), bool)
             hit = (up + down)[sel] > 0
+            if label != "before marks":
+                fewest = int(sel.sum()) if fewest is None else min(fewest, int(sel.sum()))
             lines.append(f"{name} eye: {sel.sum()} game frames, {hit.sum()} with a blip ({per100(hit.sum(), sel.sum()):.2f} per 100; "
                          f"cells up {up[sel].sum()}, down {down[sel].sum()})")
             for lo, hi in zip(MOTION_BINS[:-1], MOTION_BINS[1:]):
@@ -201,7 +213,7 @@ def summarise(left, right, times, marks=(), events=False):
             for t, l, r in zip(joint_times[sel], only_left[sel], only_right[sel]):
                 if l or r:
                     lines.append(f"  {clock_text(t)}  {'left' if l else 'right'}-only")
-    return lines, worst
+    return lines, worst, fewest or 0
 
 
 def save_events(frames, left, right, times, folder, limit=20):
@@ -229,6 +241,7 @@ def main(argv=None):
     p.add_argument("--save-events", type=Path, metavar="DIR", help="save a before/during/after PNG per one-eye blip (first 20)")
     p.add_argument("--same-pose", action="store_true", help="report the eyes' difference after the best horizontal shift")
     p.add_argument("--max-one-eye", type=float, help="FAIL above this many one-eye blips per 100 game frames in either eye")
+    p.add_argument("--min-frames", type=int, default=100, help="game frames each eye must show before --max-one-eye can pass")
     a = p.parse_args(argv)
     try:
         return run(a)
@@ -251,7 +264,7 @@ def run(a):
     print(f"stream: {len(times)} frames, {times[-1] - times[0]:.1f} s, {info['eye_width']}x{info['height']} per eye "
           f"(downscale {info.get('downscale', '?')}), {clock_text(times[0])}-{clock_text(times[-1])}")
     marks = read_marks(a.marks.read_text(encoding="utf-8", errors="replace").splitlines()) if a.marks else []
-    lines, worst = summarise(left, right, times, marks, a.events)
+    lines, worst, fewest = summarise(left, right, times, marks, a.events)
     print("\n".join(lines))
     if a.same_pose:
         dx, diff = aligned_difference(luma(left[::10]), luma(right[::10]))
@@ -262,6 +275,10 @@ def run(a):
             print(f"  saved {path}")
     if a.max_one_eye is not None:
         ok = worst <= a.max_one_eye
+        if ok and fewest < a.min_frames:
+            print(f"INCONCLUSIVE one-eye blips: an eye showed only {fewest} new game frames (min {a.min_frames}): "
+                  f"frozen, a still view or too short a recording")
+            return 2
         print(f"{'PASS' if ok else 'FAIL'} one-eye blips: worst eye {worst:.2f} per 100 (max {a.max_one_eye})")
         return 0 if ok else 1
     return 0

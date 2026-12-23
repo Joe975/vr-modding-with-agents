@@ -25,8 +25,8 @@ should print a verdict first, and you only open the evidence when the verdict is
   ([performance](references/performance.md)).
 - When an orchestrating agent hands a check to a worker or sub-agent, ask for the verdict lines
   and file paths back, not the evidence.
-- Exit codes: 0 PASS, 1 FAIL, 2 no result (an ERROR line, or frame_check's INCONCLUSIVE). Treat 2
-  as "not checked", never as a pass or a fail.
+- Exit codes: 0 PASS, 1 FAIL, 2 no result (an ERROR or INCONCLUSIVE line). Treat 2 as "not
+  checked", never as a pass or a fail.
 
 Scripts need numpy and Pillow in the repo's venv; the kit's setup installs them:
 
