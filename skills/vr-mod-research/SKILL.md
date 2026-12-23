@@ -68,7 +68,9 @@ recommendation the human can argue with.
 
 ## 4. Recommend, with evidence
 
-**Runtime.** Default to OpenXR: it works with every headset, so the mod reaches more players.
+**Runtime.** Default to OpenXR: it can reach every headset, so the mod reaches more players. Each type
+of controller still needs its own bindings, and a headset without them gets a picture and no controls.
+Claim support only for the headsets and controllers someone has tried.
 OpenVR is SteamVR only. Its one advantage is Index skeletal finger tracking and SteamVR Input
 with little work, but OpenXR can get the fingers too, through `XR_EXT_hand_tracking` with the
 controller data source, at the cost of more work. Recommend OpenVR only when the human's headset

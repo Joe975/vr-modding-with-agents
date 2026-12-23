@@ -21,6 +21,10 @@ in config, traces and tests. Confirm the game consumed the input and performed t
   held or context-specific meaning. Tell the human a binding is free only once the dump says so.
 - Neutralise output on focus/tracking loss and adopt the new input route if the game recreates
   it. Require release/re-arm before a held controller input becomes a new context's action.
+- **A short stall isn't a loss.** Frames pausing for 0.1 s with the stick held once cost a player the stick
+  for up to 10 s, because every stall asked for a release first. After a gap under about 1 s in the same
+  context, let held sticks and triggers resume. Gestures and grips start again. Treat each hand's tracking
+  separately, so losing one doesn't block the other.
 - **Re-arm each control on its own release.** After a load or context change, each trigger, grip
   and button must cross its own release threshold before it can act again. Don't wait for every
   control to read neutral together: analog grips rest above zero (0.4 is common with a relaxed

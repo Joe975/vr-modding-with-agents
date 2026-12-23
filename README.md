@@ -102,8 +102,8 @@ flags what's uncertain; the kit doesn't impose a blanket offline-only rule.
 
 **Status:** lessons from several mod builds on different engines and kinds of game. Expect rough
 edges. The numbers are starting defaults, most of them seen in one or two games, so calibrate them
-on yours. The newest parts (releasing, cursor-driven games, the player sim) have the least use
-behind them.
+on yours. The newest parts (releasing, cursor-driven games, hands on a tabletop, the player sim) have
+the least use behind them.
 
 The Python scripts have unit tests (`tests/test_kit.py`), mostly on made-up images and data. The
 scenario examples test the pass conditions, not a live game. The voice capture's microphone path and
