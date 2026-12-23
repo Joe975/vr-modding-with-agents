@@ -130,11 +130,8 @@ candidate. Define configurable regression review triggers; for example, a repeat
 playability guarantees. Also review a material loss of delivered stereo, worse tails/pose age, any
 correctness failure or cost that moves to another scene. A faster median alone cannot pass.
 
-Resolve each trigger or record the measured trade-off, reason and explicit release decision. Narrow
-claims for untested hardware/scenes. At release audit the hashed player package's effective profile
-(hooks, workarounds, AA/resolution, buffers, overlays and trace); repeat the representative checks
-with shipped defaults, normal launch and diagnostics off. Verify settings/load recovery. Carry the
-remaining hardware, visual/comfort and measurement gaps into the release notes.
+Resolve each trigger or record the measured trade-off, reason and explicit release decision. Then
+audit the built package ([release skill](../../vr-mod-release/SKILL.md#rendering-gates)).
 
 To judge a measured summary with a script, give it an `expect` list and run `check_expect.py`, as for
 a [scenario](test-driver.md#scenario-files). Require both eyes' images verified, stereo output, no

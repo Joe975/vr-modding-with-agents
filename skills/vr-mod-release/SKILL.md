@@ -118,23 +118,24 @@ line and a fix, one button whose label says what it will do, and nothing of the 
   launch and the dev launcher, an off-screen render of the window for review. Tests that need a
   tool the machine lacks skip cleanly rather than erroring.
 
+## Rendering gates
+
+For the first release, and every one that changes rendering, performance, compatibility or defaults:
+
+- **Compatibility:** the harness's
+  [checks](../vr-mod-test-harness/references/rendering-compatibility.md) are complete for the
+  GPU/AA/runtime combinations you advertise. Claim only what was tested on real hardware; list the
+  untested gaps and what an unsupported setting falls back to.
+- **Performance:** every workaround in `STATUS.md` has been through the harness's
+  [performance procedure](../vr-mod-test-harness/references/performance.md). An unknown scene cost or
+  an unresolved regression needs an explicit release decision and a stated limitation.
+- **The package matches the evidence.** Record the package hash and compare its effective defaults with
+  the tested profile: active hooks and workarounds, AA and actual resolutions, buffer limits, trace and
+  overlays. Repeat the representative tests from its normal player launch with diagnostics off,
+  including settings changes, loads and recovery.
+- Remaining hardware, comfort and measurement gaps go in the release notes.
+
 ## Before the first public release
-
-Apply these rendering gates on every release that changes rendering, performance, compatibility
-or defaults, as well as the first release:
-
-- Complete the harness's [compatibility checks](../vr-mod-test-harness/references/rendering-compatibility.md)
-  for the advertised GPU/AA/runtime combinations. Report actual hardware and human headset tests
-  separately from simulated missing-SDK tests. Restrict support claims to the evidence; list
-  experimental/untested gaps and unsupported-setting fallbacks plainly.
-- Review every `STATUS.md` workaround against the harness's
-  [performance procedure](../vr-mod-test-harness/references/performance.md). Unknown scene costs or
-  unresolved regressions require an explicit release decision and limitation, never a silent pass.
-- Audit the built package's effective defaults against the tested profile: active hooks, disabled
-  engine optimisations, forced work, AA and actual resolutions, buffer limits, trace and overlays.
-  Record the package hash and active workaround IDs. Repeat representative tests from its normal
-  player launch with debug costs off, including settings changes and load/recovery. A dev-only
-  switch or faster flat fallback cannot qualify the shipped stereo configuration.
 
 - A playtest from the built package, not the dev scripts: install, play, quit, mod files gone.
 - Someone other than the author installs from the zip with only the README.

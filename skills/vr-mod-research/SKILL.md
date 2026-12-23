@@ -126,10 +126,8 @@ Write `RESEARCH.md` with sources for every claim:
 5. Gameplay contexts, available integration/observation hooks, unknowns and feasible interaction
    scope. Include the evidence needed to distinguish a requested action from its game outcome.
 6. The first flat-screen experiment.
-7. Rendering baseline, capability requirements, GPU/AA/runtime evidence matrix and unsupported
-   setting behaviour. Mark untested combinations explicitly; don't promise every GPU brand from
-   a vendor-neutral API alone. Record the planned representative performance comparisons and
-   initialise the rendering sections of `STATUS.md`.
+7. Rendering baseline, capability requirements and the planned performance comparisons. Start the
+   rendering sections of `STATUS.md` with them, every combination untested.
 
 Then fill in what you learnt in `AGENTS.md`'s brackets, add a `STATUS.md` entry, and ask the human
 which headset and input they care about if it's still unknown. Wait for them to agree the plan

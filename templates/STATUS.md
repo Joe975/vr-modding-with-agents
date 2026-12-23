@@ -18,30 +18,27 @@ session (or the other agent) picks up the work.
 
 ## Rendering compatibility
 
-- Minimum capabilities: [graphics API/features, formats/resource operations, runtime and memory
-  requirements; confirmed versus unknown; vendor-neutral AA/stereo baseline]
-- Evidence matrix: [GPU model/driver, OS/runtime/headset, game/mod build, AA, actual input/output
-  size, scenes, run IDs, image checks, recovery, performance and human comfort verdict]
-- Claims: [tested / experimental / untested / unsupported per combination; missing vendor
-  middleware test is separate from real hardware validation]
-- Unsupported settings: [visible fallback/reason and how supported stereo resumes]
+What each row needs: `.agents/skills/vr-mod-test-harness/references/rendering-compatibility.md`.
+
+- Minimum capabilities: [graphics API/features, formats, runtime and memory; confirmed or unknown]
+- Evidence, one row per combination: [GPU/driver, runtime/headset, build, AA, actual size; image checks,
+  recovery, performance, human comfort; run IDs; tested / experimental / untested / unsupported]
+- Unsupported settings: [visible fallback and how stereo resumes]
 
 ## Rendering workarounds
 
 One entry per broad workaround; link longer evidence rather than copying logs here.
 
-- [ ] [ID / introduced commit: optimisation disabled or work forced; correctness reproduction;
-  exact scope and activation log; A/B switch; costs by representative scene (unknown stays
-  unknown); narrower replacement or removal criterion; revisit on new scene types and release]
+- [ ] [ID and commit: what's disabled or forced, the fault it fixes, scope, A/B switch, cost per
+  representative scene (unknown stays unknown), what would replace it, when to revisit]
 
 ## Performance and release evidence
 
-- Baselines and budgets: [fixed checkpoints/routes, matched settings and builds, repeated A/B
-  runs, timing/throughput/tail/pose-age budgets and configurable regression review triggers]
-- Results: [small scene plus applicable dense interior, terrain and busiest gameplay; CPU/GPU
-  times, fresh delivered stereo, gaps/drops and pose age; missing metrics and profiler overhead]
-- Package audit: [package hash, effective defaults/settings, active workaround IDs, diagnostics
-  off, normal-launch and settings/load recovery checks; evidence and untested gaps]
+What to measure: `.agents/skills/vr-mod-test-harness/references/performance.md`.
+
+- Budgets and review triggers: [per scene]
+- Results: [scene, matched A/B runs, frame times, delivered stereo, missing metrics]
+- Package audit: [package hash, effective defaults, active workaround IDs, checks repeated, gaps]
 
 ## Waiting on the human
 
