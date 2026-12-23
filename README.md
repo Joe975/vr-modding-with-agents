@@ -88,35 +88,17 @@ scripts can change a verdict.
 | [skills/vr-mod-release/templates/feedback.yml](skills/vr-mod-release/templates/feedback.yml) | Sharing | Playtest feedback issue form for the mod's public repo (goes in `.github/ISSUE_TEMPLATE/`) |
 | [checklists/before-publishing.md](checklists/before-publishing.md) | Sharing | EULA, modding policy, anti-cheat, redistribution |
 
-**By hand:** copy the `.md` files in `templates/` to your repo's root and `templates/gitignore`
-as `.gitignore`, and fill in the brackets in `AGENTS.md`. Copy each folder under `skills/` into
-both `.agents/skills/` and `.claude/skills/`, and install
-`.agents/skills/vr-mod-test-harness/scripts/requirements.txt` into a venv.
+**By hand:** follow steps 2 to 4 above.
 
-## Adapting it to a game
+It isn't tied to one kind of game. Combat, tracked hands and virtual gamepads are optional; there are
+patterns for [objects, tools, puzzles and vehicles](skills/vr-controls-design/topics/interaction-patterns.md)
+and for [cursor-driven strategy games](skills/vr-controls-design/topics/cursor-and-strategy.md). The
+kit has the method and the checking scripts. The hooks, the test driver and the game's own readings get
+built in your mod.
 
-Start from the game's actions and the hooks available, then choose camera and input modes
-separately. Tracked aiming with button melee, a seated cockpit with ordinary steering, and a
-tabletop view with tracked selection are all valid combinations. Record the choices, contexts,
-action semantics and observable outcomes in the mod's `CONTROLS.md`.
-
-Combat, body zones, skeletal IK and virtual gamepad output are optional patterns. The controls
-skill also covers [objects, tools, puzzles and vehicles](skills/vr-controls-design/topics/interaction-patterns.md)
-and [cursor-driven strategy and top-down games](skills/vr-controls-design/topics/cursor-and-strategy.md).
-The [test-driver contract](skills/vr-mod-test-harness/references/test-driver.md) has melee, puzzle
-and vehicle scenario examples. Implement the driver and game observations in the consuming mod;
-the kit supplies expectation/query tools, not a universal game adapter.
-
-The user is responsible for checking what the game's publisher supports and permits for
-modding, anti-cheat and online play, and choosing the project's scope. The research pass gathers
-dated sources and flags uncertainty; this kit doesn't impose a blanket offline-only rule.
-
-Rendering work has two required reviews in the harness:
-[GPU/AA compatibility and stereo correctness](skills/vr-mod-test-harness/references/rendering-compatibility.md),
-and [representative performance and broad workarounds](skills/vr-mod-test-harness/references/performance.md).
-The existing `STATUS.md` template holds their evidence matrix and workaround register; there are
-no extra setup files. The release skill checks the built package's effective defaults against
-that evidence. Missing hardware or measurements remain explicit gaps, not compatibility claims.
+You're responsible for checking what the game's publisher supports and permits for modding, anti-cheat
+and online play, and for choosing the project's scope. The research pass gathers dated sources and
+flags what's uncertain; the kit doesn't impose a blanket offline-only rule.
 
 **Status:** lessons from several mod builds on different engines and kinds of game. Expect rough
 edges. The numbers are starting defaults, most of them seen in one or two games, so calibrate them

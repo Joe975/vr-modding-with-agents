@@ -30,6 +30,29 @@ Constraints, from the author's guide and this repo's history:
 It is a method with checking tools. It isn't a VR framework, a test driver or a game adapter: those
 are built in each mod.
 
+## How it's laid out
+
+Each layer is read less often than the one above it, so put a lesson as far down as it can go:
+
+1. `templates/AGENTS.md` is in every session of a mod repo. It holds the rules, one or two lines each.
+2. A skill's `SKILL.md` is loaded when its job comes up. It holds the method, and says when to read the
+   pages below it.
+3. `references/` and `topics/` are read for one task or one kind of game.
+
+State a rule in full in one place and link to it from the others. The template's one-line version is
+the exception, because an agent may not have loaded the skill. Owners of the ones that used to spread:
+
+| Rule | Owner |
+|---|---|
+| Look don't count, a fallback can pass, the three eye checks | `vr-mod-test-harness/SKILL.md` |
+| Correct stereo and hardware claims; workarounds and measuring speed | its `rendering-compatibility.md`; its `performance.md` |
+| First headset look, reproduce before fixing | `vr-playtest-loop/SKILL.md` |
+| Auditing the built package | `vr-mod-release/SKILL.md` |
+
+Every harness script ends through `scripts/verdict.py`, so exit codes and the ERROR line mean the same
+in all of them. Mod repos call the scripts by path and import from `eye_flicker.py`, and the guide links
+to several files, so don't rename them casually.
+
 ## What belongs here
 
 Only what mod developers copy and use: `README.md`, `LICENSE`, `templates/`, `skills/`,
