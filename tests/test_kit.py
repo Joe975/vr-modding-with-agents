@@ -290,6 +290,28 @@ class FrameCheckTests(unittest.TestCase):
         bad = verdict(frames.run_checks({"left": img, "right": warped}, same_pose_mode=True))
         self.assertFalse(bad["pose"])
 
+    def test_every_failed_check_fails_the_verdict_and_the_exit_code(self):
+        # The pose and near checks compare numpy numbers, and np.False_ is not False: their FAIL lines
+        # used to be followed by VERDICT PASS.
+        import tempfile
+        img = np.kron(scene(26, (240, 360)), np.ones((3, 3)))
+        warped = img.copy()
+        warped[:, 540:] = np.roll(img, 4, axis=1)[:, 540:]
+        left, right = depth_pair()
+        with tempfile.TemporaryDirectory() as tmp:
+            waiting = save_image(tmp, "waiting.png", scene(2))
+            pose = [save_image(tmp, "a.png", img), save_image(tmp, "b.png", warped), "--same-pose"]
+            # depth_pair() has the right eye's image first by this check's sign: near sits at -14, far at -8.
+            near = [save_image(tmp, "l.png", left), save_image(tmp, "r.png", right),
+                    "--near", "0.36,0.36,0.64,0.8", "--far", "0,0,1,0.3"]
+            for args, name in ((pose, "pose"), (near, "near")):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = frames.main([*args, "--reject", waiting])
+                self.assertIn(f"FAIL {name}", out.getvalue())
+                self.assertIn("VERDICT FAIL (1 of", out.getvalue())
+                self.assertEqual(code, 1, out.getvalue())
+
     def test_boxes_are_fractions_in_order(self):
         self.assertEqual(frames.parse_box("0.1,0.2,0.5,0.9"), (0.1, 0.2, 0.5, 0.9))
         for text in ("0.5,0.2,0.1,0.9", "0,0,1.5,1", "0,0,1"):

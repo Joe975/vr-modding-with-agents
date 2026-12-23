@@ -257,7 +257,8 @@ def run_checks(images, ref=None, reject=(), min_contrast=0.02, min_ref=0.6, max_
                 results.append((n[0] - f[0] >= min_near_far_px,
                                 f"near    near box disparity {n[0]:+.2f} px, far box {f[0]:+.2f} px "
                                 f"(near must exceed far by {min_near_far_px} px)"))
-    return results
+    # Comparing numpy numbers gives np.False_, which `is False` misses: plain booleans only from here.
+    return [(None if ok is None else bool(ok), line) for ok, line in results]
 
 
 def verdict(results, images, ref=None, reject=()):
