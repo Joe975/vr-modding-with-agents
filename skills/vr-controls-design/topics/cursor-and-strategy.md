@@ -51,9 +51,13 @@ clipping.
 
 ## Clicks versus drags
 
-A long ray turns small hand tremor into large cursor motion, so a held press drifts and the game
-reads a click as a drag (a box select or a camera drag). Use a drag threshold per context, in
-fractions of the display height:
+A long ray turns small hand tremor into large cursor motion. Smooth the hand pose once, before anything
+reads it, so the visible beam, the hit test and the click agree. Smooth less as the hand moves faster:
+about 30 ms at rest, none in a deliberate sweep. Measure that speed from raw samples; measuring it
+against the smoothed ray amplified jitter.
+
+A held press still drifts, and the game reads a click as a drag (a box select or a camera drag). Use a
+drag threshold per context, in fractions of the display height:
 
 | Context | Starting threshold |
 |---|---|
@@ -80,6 +84,8 @@ Starting points to propose, not decisions; the human picks in the headset.
 - Trigger is the left click (select), a face button the right click (order). Separate buttons for
   select and order beat a modal "next trigger is an order": a playtester reversed that design.
 - The other hand's held button acts as the queue modifier (Shift), so queued orders are one chord.
+- On a grid, let the ray hit anywhere in a unit's cell. Small figures are hard to hit at table scale.
+- When the game shows a confirm button, let a face button press it without aiming, and say so beside it.
 - One cursor owns hover. The first trigger owns a drag until it is released; the other hand can't
   steal it.
 - Control groups: tap to recall; hold about 0.75 s with visible progress to assign; moving off the
@@ -93,14 +99,24 @@ table isn't enough.
 
 - Split the native HUD into panels the player can grab, move and resize. Each panel maps laser hits
   back to the original pixels, so clicks on it reach the game.
+- **Few panels, grouped by use.** Start with two: what the player acts with, close to the hands, and what
+  they read, along the top. One panel per native widget came back as "too many little chunks". Show
+  anything else only while it's needed.
+- **Moving a panel must be the obvious gesture.** Hold the trigger on its tab to move it (0.3 s separated
+  taps from holds), and have the tab say so. One player pressed the tabs 45 times in a session without
+  finding that the grip moved them. Hang the tab from a part of the panel that stays put when the game
+  slides or expands the widget.
+- **Test every panel after moving it.** Some native cards rely on a full-screen click target behind them.
+  Once the card is moved, a press on it lands on nothing and the player is stuck.
 - A grabbed panel follows the hand that grabbed it, wrist roll included. Two grips resize. Panels
   snap to each other's edges, and the layout is saved per player and kept across updates.
 - Tooltips follow the panel that raised them; one can cross a panel seam, so draw it whole.
 - Crop markers the game draws in screen space (health bars, selection and capture rings) and
   re-anchor them above their targets in both eyes. Shrink and fade those outside a head-facing cone
   (full detail within about 60°, fading over the next 20°).
-- A full-screen dimmer the game draws over the HUD on pause becomes an opaque slab on a transparent
-  layer. Hide it while paused.
+- Full-screen art (a pause or tutorial dimmer, a vignette behind a toolbar) becomes a dark sheet hanging
+  in the room on a transparent layer. Leave out anything that covers about 90% of the screen both ways,
+  keep its clicks working, and log each one once.
 
 ## Pause, scale and travel
 

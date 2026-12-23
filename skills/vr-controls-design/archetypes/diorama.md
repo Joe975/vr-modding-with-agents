@@ -31,7 +31,12 @@ motion this approach is intended to avoid. Verify comfort with the human.
   Place the table only from a worn headset: an unworn one on a desk reads a head height well below
   standing or seated, and a table placed from it is seen from underneath. Wait for the runtime's
   user-presence signal or the first manual recentre before the first placement, and start any
-  timed snapshots from then, not from launch.
+  timed snapshots from then, not from launch. Seat the HUD panels again when the table is placed: a
+  head position read while the headset is still going on can leave them 20 cm off for the session.
+- **The table doesn't follow the game's camera.** Games move their own camera for attacks, turn changes
+  and dialogue. Keep the table where the player left it through those, and through a brief camera
+  interruption; place it again only for a new scene or a manual recentre. Turning about the head isn't
+  travel either, so measure travel limits after the rotation.
 - Optional automatic recentre: once the subject has walked a set distance from where the last
   recentre placed it, slide the world so the subject is back where a recentre puts it, keeping the
   table's height and heading. Don't turn it: a button recentre turns the table to face the
@@ -45,7 +50,8 @@ motion this approach is intended to avoid. Verify comfort with the human.
   how often it moves. Run it at the same point in the frame as the button so it can't split an eye
   pair, and drop a waiting request on a view change, since a recentre landing in an embodied view
   can take a body-scale reading.
-- Keep existing input unless tracked selection is chosen. For pointing, dragging or issuing
+- Keep existing input unless tracked selection is chosen. For picking up pieces and pushing keys, see
+  [hands on a tabletop](../topics/tabletop-hands.md). For pointing, dragging or issuing
   commands, see [interaction patterns](../topics/interaction-patterns.md); for games played with a
   mouse cursor, [cursor-driven games](../topics/cursor-and-strategy.md), which also covers keeping
   the game's own camera on what the player looks at.

@@ -1210,7 +1210,7 @@ class KitStructureTests(unittest.TestCase):
         banned = re.compile(r"SM2|sm2|Space Marine|Saber|Warhammer|Emperor|chainsword|\bJoe\b"
                             r"|Darktide|Fatshark|Stingray|Cult of the Lamb|Massive Monster|Rewired"
                             r"|Mordor|Middle-earth|Talion|Celebrimbor|Uruk|Udun|LithTech|Monolith"
-                            r"|Dawn of War|\bDoW\d?\b", re.I)
+                            r"|Dawn of War|\bDoW\d?\b|Mechanicus|Tech-?Priest|Noosphere", re.I)
         for path in self.kit_files():
             hit = banned.search(path.read_text(encoding="utf-8"))
             self.assertIsNone(hit, f"{path.relative_to(ROOT)}: {hit and hit.group(0)}")
