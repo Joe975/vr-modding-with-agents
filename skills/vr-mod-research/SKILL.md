@@ -73,8 +73,7 @@ OpenVR is SteamVR only. Its one advantage is Index skeletal finger tracking and 
 with little work, but OpenXR can get the fingers too, through `XR_EXT_hand_tracking` with the
 controller data source, at the cost of more work. Recommend OpenVR only when the human's headset
 or required input needs something OpenXR can't provide, and say what. Put the runtime behind a
-small backend interface either way. The choice isn't about speed: the runtime's per-frame cost is
-usually well under a millisecond, while the game rendering two eyes costs tens of milliseconds.
+small backend interface either way.
 
 **Stereo rendering.** Rank for this game specifically:
 

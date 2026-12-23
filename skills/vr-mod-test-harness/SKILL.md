@@ -286,8 +286,8 @@ slots, and anything the game derives from a slot number then indexes out of rang
   renders and try both passes at the same pose:
   [references/eye-flicker.md](references/eye-flicker.md).
 - **Check the game's other views** while stereo is on: where they land in the render list, and
-  whether anything is indexed by that position. Holding stereo off while one is showing is a safe
-  first fix.
+  whether anything is indexed by that position. Fix whatever uses the position: holding stereo off
+  while such a view is showing only moves the crash to the moment stereo returns.
 - **A second render call brings its own side effects.** When the mod draws the second eye by
   calling the engine's render function again, whatever the engine runs after each render (an
   update of particles or other render-owned objects, garbage collection, culling bookkeeping) now
