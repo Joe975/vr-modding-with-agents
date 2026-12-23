@@ -82,6 +82,11 @@ line and a fix, one button whose label says what it will do, and nothing of the 
   Include files the mod writes at runtime (a saved HUD layout, a dashboard config), not just the
   ones it ships, and test an update over a fake game folder holding every such file: an update
   that rewrote the mod folder lost a player's layout.
+- **Each setting has one owner.** A launcher that writes its own choices into the config at every start
+  undoes what the player saved in the headset. Test it: save a value in the headset, relaunch, read it
+  back. Mods also write their defaults into the config on first run, so an update can mistake an old
+  default for the player's choice and never apply the new one. Compare with the previous release's
+  defaults.
 - **Startup feedback.** A modded launch can take minutes. Tail the mod's log for phase markers
   (shaders compiling, VR session ready) and show them, so nobody assumes it hung. Read only the
   new lines each poll: rescanning the whole log every half second grows until it takes a CPU core
@@ -100,8 +105,9 @@ line and a fix, one button whose label says what it will do, and nothing of the 
 - **Updates.** A manifest fetched from the repo (installer version, URL and hash; each mod
   version with URL, SHA-256 and size; an optional beta channel; changelog; the preserve list),
   every download checked against its hash, pinned dependencies, self-update by rename-swap with
-  rollback. Publishing is one script that builds the zip, uploads it, writes the manifest and
-  commits.
+  rollback. Publishing is one script that takes the zip you tested, uploads it, writes the
+  manifest and commits. It doesn't rebuild, because repackaging changes the hash. Bump the version every
+  time, or installed copies aren't offered the update.
 - **Gate publishing on recorded permission.** The publish script refuses to run until a dated,
   quoted permission (or the human's explicit decision to proceed without one) is recorded in a
   versioned file, and checks the target repo's visibility is what was intended.

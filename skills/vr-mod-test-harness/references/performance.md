@@ -12,12 +12,16 @@ its own in one build, together close to 50%:
 - **The game still renders its flat view to the monitor.** While stereo runs, stop that render or
   show a frozen frame under the HUD; nobody is watching the monitor.
 - **Monitor vsync and the game's own frame cap.** Both throttle the loop that feeds the headset.
-  Turn them off while stereo runs; the runtime paces frames.
+  Turn them off while stereo runs; the runtime paces frames. Check the preset players get, not only the
+  test one, by comparing logged game frames a second with the headset's refresh rate. A 60 Hz monitor can
+  hold a 90 Hz headset to 60, and nothing reports it as a fault.
 - **Where the frame is submitted.** Do the eye copies and the runtime's begin and end frame calls on
-  the engine's render thread (most engines offer a plugin render event), and begin the runtime frame
-  before the eye renders rather than after. Otherwise the runtime's wait lands inside the first eye's
-  render and the main thread stalls on it. Guard the render-thread work with a timeout before
-  declaring a hard stall.
+  the engine's render thread (most engines offer a plugin render event). Guard that work with a timeout
+  before declaring a hard stall.
+
+**When the runtime frame begins needs an A/B, not a rule.** Beginning it before the eye renders can keep
+the runtime's wait out of the first eye's render. One build gained from it. Another found no repeatable
+gain in frame rate, only fresher poses at submission.
 
 Then measure how much of the frame time sits outside the VR loop, and look up what flat-screen
 players report for the same scene and unit count. If the flat game itself slows to 30 fps in a large
