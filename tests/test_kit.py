@@ -1307,6 +1307,7 @@ class KitStructureTests(unittest.TestCase):
                        "re/project.gpr", "re/project.rep/data", "runs/r1/eyes.rgb", "trace.jsonl",
                        "left.preview.png", "build/mod.dll", ".venv/pyvenv.cfg"]
             kept = ["src/mod.cpp", "AGENTS.md", "STATUS.md", "tests/scenarios/dodge.json",
+                    "tests/fixtures/missed-parry.jsonl", "tests/known-bad.log",
                     ".agents/skills/vr-mod-research/SKILL.md", "docs/CONTROLS.md"]
             result = subprocess.run(["git", "-C", str(repo), "check-ignore", "--no-index", *ignored, *kept],
                                     capture_output=True, text=True)

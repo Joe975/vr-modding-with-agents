@@ -16,6 +16,9 @@ runs/
 *.preview.png
 *.jsonl
 *.log
+# ...except small fixtures cut from them for regression tests
+!tests/**/*.jsonl
+!tests/**/*.log
 
 # Crash and memory dumps of the game process
 *.dmp
