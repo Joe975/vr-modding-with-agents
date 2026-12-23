@@ -52,6 +52,8 @@ import statistics
 import sys
 from pathlib import Path
 
+from verdict import finish, guarded
+
 
 def number(row, key, where):
     value = row.get(key)
@@ -262,28 +264,25 @@ def main(argv=None):
     parser.add_argument("--min-pairs", type=int, default=3)
     parser.add_argument("--max-covariate-change", type=float, default=0.10)
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        windows = read_windows(args.windows, args.covariate)
-        aa = args.aa or all(w["arm"] == "A" for w in windows)
-        if all(w["arm"] == "A" for w in windows):
-            windows = as_aa(windows)
-        found = compare(windows, args.metric, bool(args.covariate))
-        s = summarise(found)
-        word, reason = judge(s, args.min_gain, args.max_p95, args.min_share, args.min_pairs,
-                             args.max_covariate_change, aa)
-    except Exception as error:  # a crash is not a FAIL: nothing was judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: check(args))
+
+
+def check(args):
+    windows = read_windows(args.windows, args.covariate)
+    aa = args.aa or all(w["arm"] == "A" for w in windows)
+    if all(w["arm"] == "A" for w in windows):
+        windows = as_aa(windows)
+    found = compare(windows, args.metric, bool(args.covariate))
+    s = summarise(found)
+    word, reason = judge(s, args.min_gain, args.max_p95, args.min_share, args.min_pairs,
+                         args.max_covariate_change, aa)
     print("\n".join(report(windows, found, s, args.metric, args.covariate)))
     if aa and s["noise_floor"] is not None:
         print(f"A/A     noise floor {s['noise_floor']:.1%} (median absolute paired change)")
     if (args.metric == "fps" and s["median_work"] is not None and s["median_gain"] is not None
             and abs(s["median_gain"]) < args.min_gain <= abs(s["median_work"])):
         print("note    fps barely moved but work did: a runtime rate lock may hide the change; try --metric work")
-    print(f"VERDICT {word} ({reason})")
-    return {"PASS": 0, "FAIL": 1}.get(word, 2)
+    return finish(word, reason)
 
 
 if __name__ == "__main__":

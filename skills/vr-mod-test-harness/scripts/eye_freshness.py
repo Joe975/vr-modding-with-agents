@@ -35,9 +35,9 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from frame_check import load_gray  # noqa: E402
-from tile_change import grid_shape, tile_contrast, tile_diffs  # noqa: E402
+from frame_check import load_gray
+from tile_change import grid_shape, tile_contrast, tile_diffs
+from verdict import finish, guarded
 
 LONG_SIDE, TILE = 256, 16
 
@@ -109,19 +109,16 @@ def main(argv=None):
     parser.add_argument("--min-move", type=float, default=0.3, help="share of tiles that must change with the head")
     parser.add_argument("--max-hold", type=float, default=0.25, help="share of tiles the hold pair may change")
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        hold = as_captures([load_gray(p) for p in args.hold])
-        move = as_captures([load_gray(p) for p in args.move])
-        word, reason, lines = judge(measure(hold, move, min_level=args.min_level),
-                                    min_move=args.min_move, max_hold=args.max_hold)
-    except Exception as error:  # a crash is not a FAIL: nothing was judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: check(args))
+
+
+def check(args):
+    hold = as_captures([load_gray(p) for p in args.hold])
+    move = as_captures([load_gray(p) for p in args.move])
+    word, reason, lines = judge(measure(hold, move, min_level=args.min_level),
+                                min_move=args.min_move, max_hold=args.max_hold)
     print("\n".join(lines))
-    print(f"VERDICT {word} ({reason})")
-    return {"PASS": 0, "FAIL": 1}.get(word, 2)
+    return finish(word, reason)
 
 
 if __name__ == "__main__":

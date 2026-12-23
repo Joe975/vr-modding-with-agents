@@ -44,6 +44,8 @@ from pathlib import Path
 
 import numpy as np
 
+from verdict import finish, guarded
+
 
 def load_gray(path):
     from PIL import Image  # only the CLI needs Pillow; the checks work on arrays
@@ -350,32 +352,26 @@ def main(argv=None):
         parser.error("--same-pose eyes have no depth to compare: use --near and --far on a normal pair")
     if args.pose_offset is not None and not args.same_pose:
         parser.error("--pose-offset only applies to --same-pose")
-    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        labels = ["left", "right"] if len(args.images) == 2 else ["image"]
-        images = {f"{label} {p.name}": load_gray(p) for label, p in zip(labels, args.images)}
-        ref = (args.ref.name, load_gray(args.ref)) if args.ref else None
-        reject = [(p.name, load_gray(p)) for p in args.reject]
-        results = run_checks(
-            images, ref=ref, reject=reject,
-            min_contrast=args.min_contrast, min_ref=args.min_ref, max_reject=args.max_reject,
-            min_corr=args.min_corr, max_dy=args.max_dy, min_depth_tiles=args.min_depth_tiles,
-            min_matched_tiles=args.min_matched_tiles, near=args.near, far=args.far,
-            min_near_far_px=args.min_near_far_px, same_pose_mode=args.same_pose,
-            max_pose_px=args.max_pose_px, pose_offset=args.pose_offset)
-        for ok, line in results:
-            print({True: "PASS ", False: "FAIL ", None: "UNSURE "}[ok] + line)
-        word, reason = verdict(results, images, ref, reject)
-        if word == "PASS":
-            print(f"VERDICT PASS ({reason})")
-            return 0
-        previews = [write_preview(p, args.max_side) for p in args.images]
-        print(f"VERDICT {word} ({reason}). Previews: " + ", ".join(str(p) for p in previews))
-        return 1 if word == "FAIL" else 2
-    except Exception as error:  # a crash is not a FAIL: nothing was judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: check(args))
+
+
+def check(args):
+    labels = ["left", "right"] if len(args.images) == 2 else ["image"]
+    images = {f"{label} {p.name}": load_gray(p) for label, p in zip(labels, args.images)}
+    ref = (args.ref.name, load_gray(args.ref)) if args.ref else None
+    reject = [(p.name, load_gray(p)) for p in args.reject]
+    results = run_checks(
+        images, ref=ref, reject=reject,
+        min_contrast=args.min_contrast, min_ref=args.min_ref, max_reject=args.max_reject,
+        min_corr=args.min_corr, max_dy=args.max_dy, min_depth_tiles=args.min_depth_tiles,
+        min_matched_tiles=args.min_matched_tiles, near=args.near, far=args.far,
+        min_near_far_px=args.min_near_far_px, same_pose_mode=args.same_pose,
+        max_pose_px=args.max_pose_px, pose_offset=args.pose_offset)
+    for ok, line in results:
+        print({True: "PASS ", False: "FAIL ", None: "UNSURE "}[ok] + line)
+    word, reason = verdict(results, images, ref, reject)
+    previews = [] if word == "PASS" else [write_preview(p, args.max_side) for p in args.images]
+    return finish(word, reason, ". Previews: " + ", ".join(str(p) for p in previews) if previews else "")
 
 
 if __name__ == "__main__":

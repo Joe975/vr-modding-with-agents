@@ -6,7 +6,7 @@
 
 Each line of the trace is one JSON object with a time field `t` (seconds) and a `type`
 ("header", "sample", "event"); events name themselves in `event`. Fields are dotted paths into
-the object (`metrics.head_offset_metres`, `input.left.pos.1`). Output is tab-separated with one
+the object (`metrics.head_offset_metres`, `input.left.pos.1`), as in check_expect.py. Output is tab-separated with one
 header row: missing values print as `-`, floats to 3 decimals, lists comma-joined.
 
 Exit code 0 with rows (or none, if the filters matched nothing). An ERROR line and exit code 2
@@ -18,16 +18,8 @@ import json
 import sys
 from collections import Counter
 
-
-def get(obj, path):
-    for part in path.split("."):
-        if isinstance(obj, dict):
-            obj = obj.get(part)
-        elif isinstance(obj, list) and part.lstrip("-").isdigit() and -len(obj) <= int(part) < len(obj):
-            obj = obj[int(part)]
-        else:
-            return None
-    return obj
+from check_expect import get
+from verdict import guarded
 
 
 def cell(value):
@@ -139,18 +131,16 @@ def main(argv=None):
     parser.add_argument("--every", type=int, default=1, help="keep every Nth sample")
     parser.add_argument("--limit", type=int, default=50)
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        with open(args.trace, encoding="utf-8-sig") as handle:  # some writers start with a byte-order mark
-            records = read(handle)
-            if args.count:
-                print(counts(records))
-                return 0
-            rows = query(records, args.type_, args.event, args.around, args.window, args.start, args.end, max(1, args.every))
-    except Exception as error:  # a failed query is not an empty result
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: answer(args))
+
+
+def answer(args):
+    with open(args.trace, encoding="utf-8-sig") as handle:  # some writers start with a byte-order mark
+        records = read(handle)
+        if args.count:
+            print(counts(records))
+            return 0
+        rows = query(records, args.type_, args.event, args.around, args.window, args.start, args.end, max(1, args.every))
     fields = args.fields.split(",") if args.fields else default_fields(rows)
     print(format_rows(rows, fields, args.limit))
     return 0

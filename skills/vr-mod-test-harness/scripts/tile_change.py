@@ -39,8 +39,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from frame_check import fit, parse_box, working_shape  # noqa: E402
+from frame_check import fit, parse_box, working_shape
+from verdict import finish, guarded
 
 LONG_SIDE, TILE = 480, 12
 LUMA = np.array([0.299, 0.587, 0.114])
@@ -187,19 +187,16 @@ def main(argv=None):
     parser.add_argument("--tile", type=int, default=TILE, help="tile size in working pixels")
     parser.add_argument("--long-side", type=int, default=LONG_SIDE, help="working size of the long side")
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        word, reason, lines, _ = judge(
-            load_rgb(args.baseline), load_rgb(args.candidate), load_rgb(args.noise) if args.noise else None,
-            expect=args.expect, min_level=args.min_level, max_tiles=args.max_tiles, box=args.box,
-            dark=args.dark, max_dark_rise=args.max_dark_rise, long_side=args.long_side, tile=args.tile)
-    except Exception as error:  # a crash is not a FAIL: nothing was judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: check(args))
+
+
+def check(args):
+    word, reason, lines, _ = judge(
+        load_rgb(args.baseline), load_rgb(args.candidate), load_rgb(args.noise) if args.noise else None,
+        expect=args.expect, min_level=args.min_level, max_tiles=args.max_tiles, box=args.box,
+        dark=args.dark, max_dark_rise=args.max_dark_rise, long_side=args.long_side, tile=args.tile)
     print("\n".join(lines))
-    print(f"VERDICT {word} (expect {args.expect}: {reason})")
-    return {"PASS": 0, "FAIL": 1}.get(word, 2)
+    return finish(word, f"expect {args.expect}: {reason}")
 
 
 if __name__ == "__main__":

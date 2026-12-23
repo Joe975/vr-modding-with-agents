@@ -20,6 +20,8 @@ files, no expect list, an expectation with no bound or a misspelt one).
 import json
 import sys
 
+from verdict import finish, guarded
+
 
 def get(obj, path):
     for part in path.split("."):
@@ -67,24 +69,21 @@ def main(argv=None):
     if len(argv) != 2:
         print(__doc__)
         return 2
-    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        with open(argv[0], encoding="utf-8") as handle:
-            expect = json.load(handle).get("expect")
-        with open(argv[1], encoding="utf-8") as handle:
-            metrics = json.load(handle)
-        if not expect:
-            raise ValueError("the scenario has no expect list: add one so the run can be judged without the trace")
-        results = check(expect, metrics)
-    except Exception as error:  # a crash is not a FAIL: the run was never judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: judge(*argv))
+
+
+def judge(scenario, run):
+    with open(scenario, encoding="utf-8") as handle:
+        expect = json.load(handle).get("expect")
+    with open(run, encoding="utf-8") as handle:
+        metrics = json.load(handle)
+    if not expect:
+        raise ValueError("the scenario has no expect list: add one so the run can be judged without the trace")
+    results = check(expect, metrics)
     for ok, line in results:
         print(("PASS " if ok else "FAIL ") + line)
     failed = sum(not ok for ok, _ in results)
-    print(f"VERDICT {'FAIL' if failed else 'PASS'} ({len(results) - failed} of {len(results)} passed)")
-    return 1 if failed else 0
+    return finish("FAIL" if failed else "PASS", f"{len(results) - failed} of {len(results)} passed")
 
 
 if __name__ == "__main__":

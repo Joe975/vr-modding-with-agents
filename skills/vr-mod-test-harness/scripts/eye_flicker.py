@@ -21,7 +21,7 @@ image's mean, which would drop a frame where one cell blips while the view is st
 --marks splits the counts by condition: one line per change, `HH:MM:SS[.mmm] label`, on the same
 local clock as <prefix>.times (for example grepped from the mod's log). --same-pose reports the
 difference between the eyes after the best horizontal shift, for a run where both eyes render the
-same pose. --max-one-eye prints a PASS/FAIL line and exits 1 when either eye's one-eye rate (per
+same pose. --max-one-eye ends with a VERDICT line and exits 1 when either eye's one-eye rate (per
 100 game frames) is above it. Without a blip over the limit it needs --min-frames game frames from
 each eye (in each marked condition): a frozen eye, a waiting screen or a few seconds of video has no
 blips either, so that is INCONCLUSIVE, exit code 2. An ERROR line and exit code 2 mean it couldn't
@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
+from verdict import finish, guarded
 
 GRID = 8
 REPEAT = 0.3  # largest cell luma change under which a capture frame repeats the previous game frame
@@ -243,13 +245,7 @@ def main(argv=None):
     p.add_argument("--max-one-eye", type=float, help="FAIL above this many one-eye blips per 100 game frames in either eye")
     p.add_argument("--min-frames", type=int, default=100, help="game frames each eye must show before --max-one-eye can pass")
     a = p.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        return run(a)
-    except Exception as error:  # a crash is not a FAIL: nothing was measured
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: run(a))
 
 
 def run(a):
@@ -261,8 +257,7 @@ def run(a):
         sel &= times <= clock_seconds(a.end)
     left, right, times = left[sel], right[sel], times[sel]
     if len(times) < 3:
-        print("ERROR too few frames in the window: check --from/--to against the stream's clock times")
-        return 2
+        raise ValueError("too few frames in the window: check --from/--to against the stream's clock times")
     print(f"stream: {len(times)} frames, {times[-1] - times[0]:.1f} s, {info['eye_width']}x{info['height']} per eye "
           f"(downscale {info.get('downscale', '?')}), {clock_text(times[0])}-{clock_text(times[-1])}")
     marks = read_marks(a.marks.read_text(encoding="utf-8", errors="replace").splitlines()) if a.marks else []
@@ -278,11 +273,9 @@ def run(a):
     if a.max_one_eye is not None:
         ok = worst <= a.max_one_eye
         if ok and fewest < a.min_frames:
-            print(f"INCONCLUSIVE one-eye blips: an eye showed only {fewest} new game frames (min {a.min_frames}): "
-                  f"frozen, a still view or too short a recording")
-            return 2
-        print(f"{'PASS' if ok else 'FAIL'} one-eye blips: worst eye {worst:.2f} per 100 (max {a.max_one_eye})")
-        return 0 if ok else 1
+            return finish("INCONCLUSIVE", f"one-eye blips: an eye showed only {fewest} new game frames "
+                          f"(min {a.min_frames}): frozen, a still view or too short a recording")
+        return finish("PASS" if ok else "FAIL", f"one-eye blips: worst eye {worst:.2f} per 100 (max {a.max_one_eye})")
     return 0
 
 

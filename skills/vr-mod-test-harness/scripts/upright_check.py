@@ -27,8 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from frame_check import fit, load_gray, working_shape  # noqa: E402
+from frame_check import fit, load_gray, working_shape
+from verdict import finish, guarded
 
 ORIENTATIONS = {
     "as-is": lambda a: a,
@@ -93,21 +93,18 @@ def main(argv=None):
     parser.add_argument("--min-match", type=float, default=0.3)
     parser.add_argument("--max-shift", type=float, default=0.08, help="largest shift tried, as a fraction of the frame")
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        mirror = load_gray(args.mirror)
-        if args.half:
-            half = mirror.shape[1] // 2
-            mirror = mirror[:, :half] if args.half == "left" else mirror[:, half:2 * half]
-        scores = orientation_scores(mirror, load_gray(args.snapshot), max_shift=args.max_shift)
-        word, reason = judge(scores, args.margin, args.min_match)
-    except Exception as error:  # a crash is not a FAIL: nothing was judged
-        print(f"ERROR {type(error).__name__}: {error}")
-        return 2
+    return guarded(lambda: check(args))
+
+
+def check(args):
+    mirror = load_gray(args.mirror)
+    if args.half:
+        half = mirror.shape[1] // 2
+        mirror = mirror[:, :half] if args.half == "left" else mirror[:, half:2 * half]
+    scores = orientation_scores(mirror, load_gray(args.snapshot), max_shift=args.max_shift)
+    word, reason = judge(scores, args.margin, args.min_match)
     print("match   " + ", ".join(f"{k} {v:.2f}" for k, v in scores.items()))
-    print(f"VERDICT {word} ({reason})")
-    return {"PASS": 0, "FAIL": 1}.get(word, 2)
+    return finish(word, reason)
 
 
 if __name__ == "__main__":

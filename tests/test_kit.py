@@ -4,6 +4,7 @@ import io
 import importlib.util
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills" / "vr-playtest-loop" / "scripts"
 HARNESS = ROOT / "skills" / "vr-mod-test-harness" / "scripts"
+sys.path.insert(0, str(HARNESS))  # as when a script is run: they import each other
 
 
 def load(name, folder=SCRIPTS):
@@ -720,7 +722,7 @@ class EyeFlickerTests(unittest.TestCase):
                 except ImportError:
                     return
                 flicker.main([str(prefix), "--save-events", str(Path(tmp) / "events")])
-            self.assertIn("FAIL one-eye blips", out.getvalue())
+            self.assertIn("VERDICT FAIL (one-eye blips", out.getvalue())
             saved = list((Path(tmp) / "events").glob("*_right.png"))
             self.assertEqual(len(saved), 1)
             with Image.open(saved[0]) as strip:
@@ -738,7 +740,7 @@ class EyeFlickerTests(unittest.TestCase):
                 prefix = Path(tmp) / name
                 write_stream(prefix, left, right)
                 got, last = run_cli(flicker.main, [str(prefix), "--max-one-eye", "1"])
-                self.assertEqual((got, last.split()[0]), (code, word), name)
+                self.assertEqual((got, last.split()[:2]), (code, ["VERDICT", word]), name)
 
     def test_a_half_written_last_frame_is_dropped(self):
         import tempfile
@@ -767,7 +769,7 @@ class EyeFlickerTests(unittest.TestCase):
                 self.assertEqual(flicker.main([str(prefix), "--from", "21:00:00", "--max-one-eye", "1"]), 2)
             lines = out.getvalue().splitlines()
             self.assertTrue(lines[0].startswith("ERROR FileNotFoundError"), lines)
-            self.assertTrue(lines[1].startswith("ERROR too few frames"), lines)
+            self.assertTrue(lines[1].startswith("ERROR ValueError: too few frames"), lines)
 
 
 def save_image(folder, name, img):
