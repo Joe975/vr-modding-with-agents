@@ -350,6 +350,8 @@ def main(argv=None):
         parser.error("--same-pose eyes have no depth to compare: use --near and --far on a normal pair")
     if args.pose_offset is not None and not args.same_pose:
         parser.error("--pose-offset only applies to --same-pose")
+    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         labels = ["left", "right"] if len(args.images) == 2 else ["image"]
         images = {f"{label} {p.name}": load_gray(p) for label, p in zip(labels, args.images)}

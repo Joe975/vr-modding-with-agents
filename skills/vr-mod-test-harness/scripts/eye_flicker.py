@@ -243,6 +243,8 @@ def main(argv=None):
     p.add_argument("--max-one-eye", type=float, help="FAIL above this many one-eye blips per 100 game frames in either eye")
     p.add_argument("--min-frames", type=int, default=100, help="game frames each eye must show before --max-one-eye can pass")
     a = p.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         return run(a)
     except Exception as error:  # a crash is not a FAIL: nothing was measured

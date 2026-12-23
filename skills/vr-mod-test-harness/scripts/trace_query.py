@@ -139,6 +139,8 @@ def main(argv=None):
     parser.add_argument("--every", type=int, default=1, help="keep every Nth sample")
     parser.add_argument("--limit", type=int, default=50)
     args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         with open(args.trace, encoding="utf-8") as handle:
             records = read(handle)

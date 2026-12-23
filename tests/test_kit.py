@@ -482,6 +482,11 @@ class CheckExpectTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             expect.check([{"metric": "terminal"}], self.METRICS)
 
+    def test_every_bound_counts_and_a_misspelt_one_is_an_error(self):
+        self.assertFalse(expect.check([{"metric": "root.right_metres", "equals": 0.62, "max": 0.5}], self.METRICS)[0][0])
+        with self.assertRaisesRegex(ValueError, "unknown keys: maximum"):
+            expect.check([{"metric": "root.right_metres", "min": 0, "maximum": 0.5}], self.METRICS)
+
     def test_a_run_that_cannot_be_judged_exits_2_not_1(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -494,8 +499,11 @@ class CheckExpectTests(unittest.TestCase):
                 self.assertEqual(expect.main([str(scenario), str(Path(tmp) / "missing.json")]), 2)
                 metrics.write_text(json.dumps({"terminal": "aborted"}), encoding="utf-8")
                 self.assertEqual(expect.main([str(scenario), str(metrics)]), 1)
+                scenario.write_text(json.dumps({"frames": []}), encoding="utf-8")
+                self.assertEqual(expect.main([str(scenario), str(metrics)]), 2)
             lines = out.getvalue().splitlines()
             self.assertTrue(lines[0].startswith("ERROR JSONDecodeError") and lines[1].startswith("ERROR FileNotFoundError"), lines)
+            self.assertIn("no expect list", lines[-1])
 
 
 EYE_H, EYE_W = 88, 160
@@ -931,6 +939,42 @@ class ABJudgeTests(unittest.TestCase):
             with text_file(bad) as path:
                 code, last = run_cli(ab.main, [path])
                 self.assertEqual((code, last.split(":")[0]), (2, "ERROR ValueError"), bad)
+
+
+class ConsoleTests(unittest.TestCase):
+    """Windows gives a piped script a legacy code page. A character it can't hold used to crash the
+    print, and a crash exits 1, which reads as FAIL."""
+
+    def legacy(self, main, argv):
+        import sys
+        raw = io.BytesIO()
+        saved, console = sys.stdout, io.TextIOWrapper(raw, encoding="cp1252")
+        sys.stdout = console
+        try:
+            code = main(argv)
+            console.flush()
+        finally:
+            sys.stdout = saved
+        return code, raw.getvalue().decode("utf-8")
+
+    def test_every_script_reports_an_unprintable_path_as_an_error(self):
+        gone = "missing \u2192 capture"
+        for main, argv in ((frames.main, [gone]), (flicker.main, [gone]), (tq.main, [gone]), (expect.main, [gone, gone]),
+                           (upright.main, [gone, gone]), (tiles.main, [gone, gone]), (ab.main, [gone]),
+                           (fresh.main, ["--hold", gone, gone, "--move", gone, gone])):
+            code, out = self.legacy(main, argv)
+            self.assertEqual(code, 2, main.__module__)
+            self.assertTrue(out.startswith("ERROR FileNotFoundError") and "\u2192" in out, out)
+
+    def test_a_passing_run_still_passes(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            scenario, metrics = Path(tmp) / "s.json", Path(tmp) / "m.json"
+            scenario.write_text(json.dumps({"expect": [{"metric": "a", "equals": 1, "why": "left \u2192 right"}]}), encoding="utf-8")
+            metrics.write_text('{"a": 1}', encoding="utf-8")
+            code, out = self.legacy(expect.main, [str(scenario), str(metrics)])
+            self.assertEqual(code, 0)
+            self.assertIn("left \u2192 right", out)
 
 
 class ScenarioExampleTests(unittest.TestCase):
