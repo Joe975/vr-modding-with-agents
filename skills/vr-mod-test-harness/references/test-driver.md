@@ -47,10 +47,17 @@ A driver that enters later than real controllers do tests less than it seems to:
 - **Cast the ray, don't pick the pixel.** For pointing, give the driver a hand pose and let the
   mod's own ray, occlusion and eye-to-game mapping run. A probe that aims through the game's
   viewport at a known pixel never meets occlusion or a mapping fault.
+- **Give scripted hands a real controller's shape.** Grip and aim poses differ by tens of degrees on real
+  controllers. A driver that sends one pose for both passes every hand check while the drawn hand lies
+  along the controller. Record the offset from each supported controller and use it.
+- **Keep hands where a player's can be.** Set reach from the headset, for a seated and a standing player. A
+  grab tested with the hand 75 cm forward and 40 cm down passed, and the player couldn't do it. Include
+  what a newcomer would try first, such as the top of an object as well as its base.
 - **Move the head.** A held scripted head is a sensible default for repeatability, but it hides
   every bug caused by the view or the game camera following the head (a pan on the frame a button
   is released, say). Give each pointing or camera scenario a variant with a scripted head path
-  (sway, yaw, a look across the scene) during the action.
+  (sway, yaw, a look across the scene) during the action. Look down as well: a level head hides overlays
+  drawn without the head's rotation ([stereo faults](stereo-faults.md#the-image-matches-the-camera)).
 - **Record what each probe bypasses** beside the scenario, so a pass is read as covering only the
   stages it ran.
 - **Read outcomes from the game.** For orders, selections and placements, read the game's own

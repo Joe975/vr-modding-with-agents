@@ -79,6 +79,11 @@ what it marks.
   horizontal shift between the eyes of the overlay and of the surface it marks, and compare: equal
   shift means it sits on that surface. Match on a feature that doesn't repeat (an edge, a shadow
   boundary); a regular texture or grid matches at several shifts and fools the comparison.
+- **Check each way the mod draws, with the head turned down.** Engines have more than one immediate draw
+  call, and one can ignore the view matrix that another honours. Hands drawn by one path sat about 25
+  degrees too low when the player looked down, while the lasers drawn by another were right and every
+  level-head check passed. Compare snapshots with the overlay on and off against the position the mod
+  logged for it, in both eyes, and use at least two of each so the scene's own motion drops out.
 - **Measure after stereo settles.** Many mods restart stereo a few times in the first seconds.
   A mode switch or measurement in that window picks up its gaps and looks like a regression;
   wait until stereo has run cleanly for a while, then switch.

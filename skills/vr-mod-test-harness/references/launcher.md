@@ -9,6 +9,10 @@ fake eyes and hot reload.
 - **The launcher proves which build runs.** Log the hash of every mod binary it installs at launch,
   and refuse to start (or update first) when an installed copy differs from the build under test.
   A playtest on a stale installed copy costs a headset session and teaches nothing.
+- **Tests get their own profile.** A copied game folder still shares the player's saves and settings, which
+  usually live in the user folder or registry under the game's name. Find both, point test runs at a
+  separate profile, and have the mod refuse scripted input until it sees that path. Hash the real saves
+  before and after the first few runs. Archive each run's profile, so a later run can start from its save.
 - **Unattended runs.** A free lease isn't a free machine: check for game, runtime and other test
   processes by executable path before launching. Snapshot the runtime and game settings you change,
   including keys that were absent, set them through the runtime's own API, and restore and verify

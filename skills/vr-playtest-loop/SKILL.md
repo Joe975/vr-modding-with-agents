@@ -66,6 +66,9 @@ playtest builds and force it off in public ones.
 - **When scripts pass and the human still fails, record the human** instead of writing another
   script. One recorded session can end a bug that survived several rounds of scripted fixes: a
   pattern (every large miss on a frame where the camera moved) shows up at once.
+- **Count the presses that did nothing**, with a reason for each refusal, and read that list before the
+  complaints. In one battle session 39% of trigger pulls had no effect, and nobody
+  had reported it. The list led to a card that trapped the player and to icons they kept pressing.
 - **Archive each session's logs before the next launch.** Many mod loaders overwrite their log on
   every start, so the launcher should copy the log, trace and recording into the session folder
   when the game exits, and refuse to start over an unarchived human session.
@@ -137,7 +140,6 @@ or unrelated change. Keep the coordinating session small:
 - **After a playtest, work from the evidence first.** A session's complaints can go to parallel
   workers using only its logs, trace and code, with none launching the game. Merge them, run every
   test on the merged build, then do the live checks one at a time.
-
 - **Workers write progress as they go.** Each long-running worker keeps a short progress file
   (outside git, in the run or build folder) updated at every milestone: what it's doing, last
   result, what's next. The orchestrator answers "how's it going?" from those, and re-checks a
@@ -165,8 +167,10 @@ Families that recur in VR mods:
 - **Stereo stops for good.** If every recovery is a special case, stopping is the default. Add a
   last rung that resets the whole stereo stack to its startup state without needing the cause,
   once it has been stopped a few seconds and no load is in progress, with a budget (e.g. three
-  restarts in ten minutes) before it gives up for the session. Also guard the other way stereo
-  disappears: nothing stopped, but readiness refusing every job for a player-state reason.
+  restarts in ten minutes) before it gives up for the session. Prove it by suspending the test game's
+  render thread for longer than the mod's timeout: one 0.9 s stall turned VR off until a restart.
+  Also guard the other way stereo disappears: nothing stopped, but readiness refusing every job for a
+  player-state reason.
 - **Gates that refuse while a state is unknown.** Each is a deadlock risk when the refused action
   is what would resolve the state (a draw that would tell you which weapon is held; a trigger that
   never fires for an unrecognised weapon). One rule: refuse a brief unknown, then act on the best
