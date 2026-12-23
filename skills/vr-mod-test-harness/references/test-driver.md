@@ -19,26 +19,9 @@ happened.
 
 ## Scenario files
 
-JSON, one per scenario, versioned in the mod repo:
-
-```json
-{
-  "description": "In a fixed puzzle scene, target the lever, interact, then release. Observe the lever and door.",
-  "duration_ms": 1500,
-  "frames": [
-    {"ms": 0},
-    {"ms": 500, "buttons": ["interact"]},
-    {"ms": 650},
-    {"ms": 1500}
-  ],
-  "expect": [
-    {"metric": "puzzle.lever_fraction", "min": 0.95, "max": 1.0},
-    {"metric": "puzzle.door_open", "equals": true},
-    {"metric": "unintended_actions.#", "equals": 0},
-    {"metric": "terminal", "equals": "completed"}
-  ]
-}
-```
+JSON, one per scenario, versioned in the mod repo. [scenarios/puzzle.json](scenarios/puzzle.json) is a
+complete one: `description` (the starting scene, the request and what to observe), `duration_ms`,
+`frames` (the keyframes) and `expect`.
 
 `expect` is the pass condition, written against the metrics file the run writes (next section);
 `scripts/check_expect.py` turns it into PASS/FAIL lines. Each keyframe defines a complete input
