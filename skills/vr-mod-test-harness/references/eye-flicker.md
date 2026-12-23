@@ -21,8 +21,9 @@ reusing something the first eye computed.
   can't pass the recording.
 
   It is a background OpenVR client: it needs SteamVR running, never takes focus and never touches
-  the game. It works for OpenXR games too. Each eye's mirror is shrunk on the GPU (a mip chain)
-  and only the small level is read back. Reading full eyes back is several GB/s and drops frames;
+  the game. It works for OpenXR games too, while SteamVR is the active OpenXR runtime. Each eye's
+  mirror is shrunk on the GPU (a mip chain) and only the small level is read back. Reading full
+  eyes back is several GB/s and drops frames;
   a downscale of 16 gave about 37 new frames a second at roughly 190x210 per eye. It writes only
   frames that changed, with a local clock time per frame. Create `<prefix>.stop` to end early.
   `snap` mode writes one PPM per eye for `frame_check.py`.

@@ -1230,6 +1230,9 @@ class FeedbackFormTests(unittest.TestCase):
 
 
 class KitStructureTests(unittest.TestCase):
+    """Two promises: the kit holds only general advice for any game, and an agent following the README
+    ends up with skills, links and commands that work in the user's repo."""
+
     def kit_files(self, suffixes=(".md", ".py", ".txt", ".json", ".cpp", ".yml")):
         # Everything a user copies: the README, templates, skills and checklists (not these tests).
         for path in ROOT.rglob("*"):
@@ -1246,7 +1249,7 @@ class KitStructureTests(unittest.TestCase):
             self.assertRegex(front, r"(?m)^description: .{40,}", path)
 
     def test_kit_is_game_agnostic(self):
-        # Space Marine 2 belongs in the writeup, not the reusable kit.
+        # A lesson goes in without the game it came from, so it reads as advice for any game.
         banned = re.compile(r"SM2|sm2|Space Marine|Saber|Warhammer|Emperor|chainsword|\bJoe\b"
                             r"|Darktide|Fatshark|Stingray|Cult of the Lamb|Massive Monster|Rewired"
                             r"|Mordor|Middle-earth|Talion|Celebrimbor|Uruk|Udun|LithTech|Monolith"

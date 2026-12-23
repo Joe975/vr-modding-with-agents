@@ -1,4 +1,4 @@
-"""Check that each eye is re-rendered every frame, not a stale image, and print a verdict.
+"""Check that each eye's image follows a moving head, not a stale image, and print a verdict.
 
   python eye_freshness.py --hold H1 H2 --move M1 M2
   python eye_freshness.py --hold H1-left H1-right H2-left H2-right --move M1-left M1-right M2-left M2-right
@@ -8,7 +8,8 @@ Static checks (frame_check.py, a golden comparison) pass a frozen eye: a stale i
 like the game. So take two captures while the view is held still (--hold, the noise control) and
 two while a scripted head path moves the view (--move). Each capture is one side-by-side stereo
 image (left eye on the left half) or a left and a right image; two images per option means
-side-by-side, four means left, right, left, right.
+side-by-side, four means left, right, left, right. It shows that an eye updated between the
+captures, not that it updates every frame.
 
 Each eye is split into tiles (16 px at 256 px across). Only tiles with some texture count. Per eye:
   hold  share of tiles that changed by more than --min-level (0-255 levels) between the hold pair:
