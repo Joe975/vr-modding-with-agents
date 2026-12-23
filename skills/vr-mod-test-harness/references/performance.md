@@ -136,9 +136,8 @@ claims for untested hardware/scenes. At release audit the hashed player package'
 with shipped defaults, normal launch and diagnostics off. Verify settings/load recovery. Carry the
 remaining hardware, visual/comfort and measurement gaps into the release notes.
 
-For machine-readable review use the existing `scripts/check_expect.py` with
-[rendering-review.json](rendering-review.json). It is an example acceptance contract for a consuming
-mod's measured summary, not a driver or a universal profiler. Its fractional regression limits are
-configurable examples: change them for the project before use. The consuming mod must compute the
-metrics and attach run/image evidence; these fixture values are not live validation. A failed numeric
-trigger means review is required, not automatic rejection of a justified correctness change.
+To judge a measured summary with a script, give it an `expect` list and run `check_expect.py`, as for
+a [scenario](test-driver.md#scenario-files). Require both eyes' images verified, stereo output, no
+permanent stops and an empty list of missing metrics, and put your review triggers in as `max`
+limits. A missing metric fails. A failed trigger asks for a review; it doesn't reject a justified
+correctness change by itself.
