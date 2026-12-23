@@ -134,6 +134,43 @@ class InterleaveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "wall-clock start"):
             inter.trace_lines([json.dumps({"t": 0.0, "type": "header"})])
 
+    def test_a_trace_cut_short_by_a_crash_keeps_its_events(self):
+        # The game died mid-write: the whole trace used to be read as an ordinary log and every event
+        # vanished from the timeline. A header without `t`, or a byte-order mark, did the same.
+        import tempfile
+        event = json.dumps({"t": 9.25, "type": "event", "event": "parry"})
+        start = {"type": "header", "start": "2026-10-18T14:19:00.000+13:00"}
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript, trace = Path(tmp) / "t.md", Path(tmp) / "trace.jsonl"
+            transcript.write_text(TRANSCRIPT, encoding="utf-8")
+            for text, encoding in ((json.dumps({"t": 0.0} | start) + f'\n{event}\n{{"t": 9.3, "ty', "utf-8"),
+                                   (json.dumps(start) + f"\n{event}", "utf-8"),
+                                   (json.dumps({"t": 0.0} | start) + f"\n{event}", "utf-8-sig")):
+                trace.write_text(text, encoding=encoding)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(inter.main([str(transcript), str(trace)]), 0)
+                self.assertIn("[trace t=9.250] parry", out.getvalue())
+
+    def test_a_log_without_timestamps_is_named_in_the_timeline(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript, log = Path(tmp) / "t.md", Path(tmp) / "game.log"
+            transcript.write_text(TRANSCRIPT, encoding="utf-8")
+            log.write_text("frame 100 stereo stopped\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(inter.main([str(transcript), str(log)]), 0)
+            self.assertTrue(out.getvalue().startswith("WARNING: no line with a timestamp in"), out.getvalue())
+
+    def test_clock_times_cross_midnight_and_lookalikes_are_skipped(self):
+        notes = inter.parse_notes("- [2026-10-18T23:59:50+13:00] before\n- [2026-10-19T00:00:10+13:00] after")
+        out = inter.interleave(notes, ["23:59:45 loading", "00:00:05 spawned", "adapter 99:88:77 found"], context=8)
+        before, after = out.split('"after"')
+        self.assertIn("loading", before)
+        self.assertIn("spawned", after)
+        self.assertNotIn("adapter", out)
+
     def test_cli_writes_utf8_on_a_legacy_console_and_fails_without_notes(self):
         import sys
         import tempfile

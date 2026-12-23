@@ -142,7 +142,7 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):  # a piped Windows console can't print every character
         sys.stdout.reconfigure(encoding="utf-8")
     try:
-        with open(args.trace, encoding="utf-8") as handle:
+        with open(args.trace, encoding="utf-8-sig") as handle:  # some writers start with a byte-order mark
             records = read(handle)
             if args.count:
                 print(counts(records))
