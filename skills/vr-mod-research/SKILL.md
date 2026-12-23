@@ -39,7 +39,7 @@ recommendation the human can argue with.
   every field that shapes the picture: a separate field of view for first-person arms and held
   items, near/far planes, offsets. Note which systems compute their own frustum from field of view
   and aspect (shadows, backdrops) and which effects allocate screen-sized buffers; both decide how
-  the eyes can be rendered (test harness, "Every camera field matches the eye").
+  the eyes can be rendered ([stereo faults](../vr-mod-test-harness/references/stereo-faults.md#every-camera-field-matches-the-eye)).
 - Whether the engine already has a second camera or multi-view path (picture-in-picture, split
   screen, mirrors, scope rendering). This decides whether same-frame stereo is possible.
 - Available AA/upscaling paths, per-eye temporal state, visibility/culling and shadow caches.
@@ -110,7 +110,7 @@ throwaway build before designing around it:
 - For a per-frame tick, a postfix on a parameterless engine update method the game already runs is
   the robust choice.
 - Patches inside the render pipeline can damage the picture for every camera; check the flat view
-  after adding one (test harness, "A render hook can damage the picture without crashing").
+  after adding one ([stereo faults](../vr-mod-test-harness/references/stereo-faults.md#stereo-side-effects)).
 - Release players may lack profiler markers and ignore per-camera render-setting overrides that
   read back as set. Toggle a feature at its source and check the image changed.
 

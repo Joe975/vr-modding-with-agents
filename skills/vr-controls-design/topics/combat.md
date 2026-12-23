@@ -23,7 +23,7 @@ the mod may also infer what is held.
   pass with a narrower field of view than the world, the weapon is magnified and no grip offset
   makes it sit in the hand. Set that pass to the eye's projection, then tune the fit, and prove it
   in a headset eye image, not a monitor capture
-  ([test harness](../../vr-mod-test-harness/SKILL.md#every-camera-field-matches-the-eye)).
+  ([test harness](../../vr-mod-test-harness/references/stereo-faults.md#every-camera-field-matches-the-eye)).
 
 - **A socket only gives the fit while the weapon is on it.** With the weapon elsewhere, the same
   socket can sit in another item's grip, and a fit learned then stays wrong for the life of the

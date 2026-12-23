@@ -31,7 +31,7 @@ them; a cockpit, external view or cursor-driven game need not use character loco
   image (lens distortion, barrel or panini projection). Depth of field blurs whatever the eyes
   converge on; a warp moves each eye's scene away from its projection, which puts the whole world
   at the wrong depth. Check that "off" really removes each one, then check the image matches the
-  camera ([test harness](../../vr-mod-test-harness/SKILL.md#the-image-matches-the-camera)).
+  camera ([test harness](../../vr-mod-test-harness/references/stereo-faults.md#the-image-matches-the-camera)).
 - **HUD panels:** status panels head-locked below the line of sight, readable with a glance down
   and clear of where the player aims. Starting defaults at 1.2 m: the main status strip about 19°
   below straight ahead, a second panel about 27° below; both live settings. These defaults are for
