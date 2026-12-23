@@ -45,7 +45,8 @@ One entry per broad workaround; link longer evidence rather than copying logs he
 
 ## Waiting on the human
 
-- [ ] First headset look (once stereo and the camera pass): [open / done, date, findings]
+- [ ] First headset look (once stereo and the camera pass): [open / failed / passed, date, findings;
+  tick only when passed]
 - [ ] [Headset checks that need a person: what to launch, what to do, what to look for]
 
 ## Open issues

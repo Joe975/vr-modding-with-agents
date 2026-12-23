@@ -51,8 +51,22 @@ You've been asked to set up this kit in the user's mod repo (the current working
 8. Tell the user what you set up in two or three lines, then run the research pass for their
    game. Don't write mod code during the research pass.
 
-To update the kit later, repeat steps 1-3 and merge, keeping the user's `STATUS.md`, `AGENTS.md`
-and `.gitignore` edits.
+### Updating the kit in a mod repo
+
+Worth doing before a release and whenever a kit script gives an odd answer: fixes to the check
+scripts can change a verdict.
+
+1. Clone the kit without `--depth 1`, so the commit recorded in `STATUS.md` is there too, and read
+   `git -C <temp folder> log --stat <recorded commit>..HEAD`.
+2. Check out the recorded commit in the clone and compare its `skills/` with the user's
+   `.agents/skills/` and `.claude/skills/`, ignoring line endings. Any difference is a local edit:
+   keep a note of it. Then check out `main` again.
+3. Replace each kit skill folder whole in both places, so files the kit dropped go too. Put the
+   local edits back on top. Leave skills that didn't come from the kit alone.
+4. For `templates/` and `checklists/`, merge in only what changed between the two commits. The
+   user's own text in `AGENTS.md`, `STATUS.md` and `.gitignore` stays.
+5. Record the new kit commit in `STATUS.md`, tell the user what changed for them, and rerun any
+   check whose script changed before relying on its earlier result.
 
 ## For humans
 

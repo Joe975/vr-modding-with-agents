@@ -38,6 +38,9 @@ Project scope: [user's chosen modes and relevant publisher guidance; see RESEARC
   Read check verdicts and summaries first; open an image (the failure preview) or query the
   trace only when a check fails. Hand checks and per-issue work to fresh sub-agents or worktree
   sessions that report back verdicts and file paths.
+- **Report kit faults, don't just work around them.** If a kit script or skill is wrong, fix it in
+  both `.agents/skills/` and `.claude/skills/`, log it in `STATUS.md` under "Open issues" with the
+  prefix `kit:`, and tell the human, who decides whether to report it to the kit's repo.
 - **Reproduce before you fix.** Every reported issue gets a failing reproduction (test driver
   script, eye snapshot comparison, trace check or unit test) before the fix, and the same check
   passing after. If you can't reproduce it, say what you'd need.

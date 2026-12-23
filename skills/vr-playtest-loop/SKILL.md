@@ -15,8 +15,9 @@ description: Run a voice-recorded VR playtest and turn the human's spoken compla
 it) pass their checks, ask for a five-minute headset check, before performance tuning, soak
 runs, crash hunts or more features. Scale, held objects that don't match the hands, the HUD and
 comfort are seen in seconds by a person and missed by every automated check, and they change what
-later measurements mean. Record the check as a gate in `STATUS.md` ("first headset look: done,
-date, findings") and don't spend hours of unattended work past it while it's open.
+later measurements mean. Record the check as a gate in `STATUS.md` ("first headset look: passed,
+date, findings"). A look that found something wrong leaves the gate open: fix that and ask for
+another. Don't spend hours of unattended work past it while it's open.
 
 ## Recording
 
