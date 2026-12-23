@@ -1191,6 +1191,13 @@ class KitStructureTests(unittest.TestCase):
             self.assertRegex(front, rf"(?m)^name: {path.parent.name}$", path)
             self.assertRegex(front, r"(?m)^description: .{40,}", path)
 
+    def test_the_text_agents_load_every_time_stays_small(self):
+        # The template is in every session and SKILL.md in every use of the skill. Detail that only some
+        # tasks need goes in references/ or topics/.
+        limits = {ROOT / "templates" / "AGENTS.md": 850, **{p: 2500 for p in ROOT.glob("skills/*/SKILL.md")}}
+        for path, limit in limits.items():
+            self.assertLess(len(path.read_text(encoding="utf-8").split()), limit, path.relative_to(ROOT))
+
     def test_every_script_and_reference_can_be_found_from_the_harness_skill(self):
         # Agents load SKILL.md; a script or page it doesn't name might as well not be there.
         text = (HARNESS.parent / "SKILL.md").read_text(encoding="utf-8")
