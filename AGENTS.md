@@ -4,6 +4,32 @@ This file is for agents working **on the kit itself**. If you've been asked to s
 someone's mod repo, ignore this file and follow `README.md` ("For agents: setting up the kit");
 the files to copy are in `templates/`.
 
+## What the kit is for
+
+Someone with a VR headset, a flat-screen PC game and a coding agent wants to play that game in VR.
+They needn't be a developer. The kit gives their agent the method and the tools. Judge every part
+of it against these outcomes. The left column is the author's; the right was inferred from the kit,
+so question it if it gets in the way.
+
+| Outcome | It's working when |
+|---|---|
+| **Homework first.** The agent finds existing mods, frameworks and how the engine draws before it writes code. | `RESEARCH.md` has sources, and the person agreed the plan before any mod code. |
+| **The agent tests its own work.** It sees both eyes, drives the controls and reads the game's state. The person isn't asked "did that work?". | Each fix has a check that failed before it and passes after. A flat fallback, a frozen eye or an input the game ignored can't pass. |
+| **Headset time goes on feel.** The person plays, talks and complains. The agent reproduces, fixes and proves each complaint, or asks. | Complaints come back as proven fixes, in batches. A short first look comes early, before long unattended work. |
+| **The person decides** what's fun, the project's scope and whether to publish. The agent proposes. | Their choices are written down and later work doesn't reverse them. |
+| **The mod can be shared.** | Nothing of the game's is in the repo or package. After a game update the mod refuses to hook and says why. |
+
+Constraints, from the author's guide and this repo's history:
+
+- It aims to help with any game, from the same files in Codex and Claude Code. One prompt sets it up.
+- Checks are cheap to read: a script prints a verdict, and images and traces are opened only when
+  it fails.
+- Publisher rules are reported with sources and the person decides. No blanket offline-only rule.
+- OpenXR by default, and same-frame stereo where the engine allows it.
+
+It is a method with checking tools. It isn't a VR framework, a test driver or a game adapter: those
+are built in each mod.
+
 ## What belongs here
 
 Only what mod developers copy and use: `README.md`, `LICENSE`, `templates/`, `skills/`,

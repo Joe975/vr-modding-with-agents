@@ -3,6 +3,9 @@
 Skills and project instructions for adding VR to existing flat-screen PC games with Codex or
 Claude Code. The writeup behind it: [joe975.github.io/vr-modding-writeup](https://joe975.github.io/vr-modding-writeup/).
 
+The agent does the research, builds the mod and tests its own work. You agree the plan, decide what's
+fun, and save your headset time for how it feels.
+
 If the kit saves you some time, tips on [Ko-fi](https://ko-fi.com/ourweirdfuture) help pay for the
 AI subs and API credits behind it.
 
