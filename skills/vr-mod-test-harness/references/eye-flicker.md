@@ -14,8 +14,11 @@ reusing something the first eye computed.
   ```
   cmake -S .agents/skills/vr-mod-test-harness/scripts/mirror_capture -B build/mirror_capture -DOPENVR_SDK_DIR=<openvr sdk>
   cmake --build build/mirror_capture --config Release
-  openvr_mirror_capture C:/runs/r1/eyes stream 36 16
+  build/mirror_capture/Release/openvr_mirror_capture.exe C:/runs/r1/eyes stream 36 16
   ```
+
+  The run folder (`C:/runs/r1`) must exist. Record at least 100 game frames, or `eye_flicker.py`
+  can't pass the recording.
 
   It is a background OpenVR client: it needs SteamVR running, never takes focus and never touches
   the game. It works for OpenXR games too. Each eye's mirror is shrunk on the GPU (a mip chain)

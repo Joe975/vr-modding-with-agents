@@ -160,6 +160,7 @@ int snap(const std::string& prefix, unsigned downscale, ID3D11Device* device, ID
         std::ofstream file{prefix + names[e], std::ios::binary};
         file << "P6\n" << w << ' ' << h << "\n255\n";
         file.write(reinterpret_cast<const char*>(pixels.data()), std::streamsize(pixels.size()));
+        if (!file.flush()) { std::fprintf(stderr, "cannot write %s%s\n", prefix.c_str(), names[e]); return 1; }
     }
     std::printf("{\"eye_width\":%u,\"eye_height\":%u,\"downscale\":%u}\n", w, h, 1u << eyes[0].level);
     return 0;
@@ -176,6 +177,7 @@ int stream(const std::string& prefix, double seconds, unsigned downscale, ID3D11
         std::ofstream info{prefix + ".json"};
         info << "{\"width\":" << w * 2 << ",\"height\":" << h << ",\"eye_width\":" << w
              << ",\"downscale\":" << (1u << eyes[0].level) << ",\"format\":\"rgb24\"}\n";
+        if (!info.flush() || !rgb || !times) { std::fprintf(stderr, "cannot write %s.*\n", prefix.c_str()); return 1; }
     }
     const std::filesystem::path stop{prefix + ".stop"};
     const auto start = std::chrono::steady_clock::now();
@@ -200,6 +202,7 @@ int stream(const std::string& prefix, double seconds, unsigned downscale, ID3D11
             ++written;
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             times << ms << ' ' << local_clock() << '\n';
+            if (!rgb || !times) { std::fprintf(stderr, "write failed after %zu frames (disk full?)\n", written); return 1; }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(4));
     }
@@ -219,6 +222,11 @@ int usage() {
 int main(int argc, char** argv) {
     if (argc < 3 || !std::filesystem::path{argv[1]}.is_absolute()) return usage();
     const std::string prefix = argv[1], mode = argv[2];
+    // Without this a mistyped folder records nothing and still reports success.
+    if (!std::filesystem::is_directory(std::filesystem::path{prefix}.parent_path())) {
+        std::fprintf(stderr, "no such folder: %s\n", std::filesystem::path{prefix}.parent_path().string().c_str());
+        return 2;
+    }
     double seconds = 0;
     int downscale = 0;
     if (mode == "snap" && argc <= 4) {
