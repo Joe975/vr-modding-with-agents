@@ -1191,6 +1191,13 @@ class KitStructureTests(unittest.TestCase):
             self.assertRegex(front, rf"(?m)^name: {path.parent.name}$", path)
             self.assertRegex(front, r"(?m)^description: .{40,}", path)
 
+    def test_every_script_and_reference_can_be_found_from_the_harness_skill(self):
+        # Agents load SKILL.md; a script or page it doesn't name might as well not be there.
+        text = (HARNESS.parent / "SKILL.md").read_text(encoding="utf-8")
+        for path in [*HARNESS.glob("*.py"), *HARNESS.parent.glob("references/*.md")]:
+            if path.name != "verdict.py":  # shared by the scripts, not run
+                self.assertIn(path.name, text)
+
     def test_kit_is_game_agnostic(self):
         # A lesson goes in without the game it came from, so it reads as advice for any game.
         banned = re.compile(r"SM2|sm2|Space Marine|Saber|Warhammer|Emperor|chainsword|\bJoe\b"
