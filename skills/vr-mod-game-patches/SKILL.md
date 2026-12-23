@@ -111,12 +111,11 @@ and make the pack builder refuse when a source file's hash has changed.
 
 - A run checker that prints PASS/FAIL per hook installed or bound, fails on any build refusal,
   and requires the primary path to be running.
-- **A fallback can pass a "frames delivered" check.** If the mod falls back to a flat panel or a
-  mono view when stereo stops, the submitted-frame counter keeps climbing. Require the primary
-  path explicitly (a minimum count of real stereo pairs from the stereo producer at the end of
-  the run; 100 is a starting point) and fail on any stop or fallback log line.
-- **Prove the checker discriminates.** Run it on a known-bad log (the pre-port failure, or a run
-  with the fix reverted) and confirm it fails, and on a known-good run and confirm it passes.
+- Count real stereo pairs from the stereo producer at the end of the run (100 is a starting point) and
+  fail on any stop or fallback line, because [a fallback can pass](../vr-mod-test-harness/SKILL.md#see)
+  a "frames delivered" check.
+- **Prove the checker discriminates.** It must fail a known-bad log (the pre-port failure, or a run
+  with the fix reverted) and pass a known-good one.
 - Then run the scripted scenarios that exercise the hooked features (`vr-mod-test-harness`).
   Symptoms that don't fit, like scripted hands that never move, are worth chasing before calling
   the port done.
