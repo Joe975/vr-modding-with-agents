@@ -71,14 +71,19 @@ Commands below run from the repo root, with the venv's Python.
   and INCONCLUSIVE. Thresholds are starting defaults; calibrate them on a few known-good and
   known-bad captures of your own. Golden images only work for captures at a fixed scripted pose
   in a fixed scene. Two stronger checks, worth adding as soon as the mod can set them up:
-  - `--same-pose`: render both eyes from one pose (eye separation 0) and every region must line
-    up within a pixel. This catches post effects that warp the finished image, which the plain
-    stereo checks pass. Mirrored offsets (left eye pushed left, right eye pushed right) are a warp.
+  - `--same-pose`: render both eyes from one pose (eye separation 0) and one projection, and every
+    region must line up within a pixel. This catches post effects that warp the finished image,
+    which the plain stereo checks pass. Mirrored offsets (left eye pushed left, right eye pushed
+    right) are a warp. If the eyes keep the headset's off-centre projections, they also sit apart as
+    a whole: give that distance as `--pose-offset`, worked out from the projections (formula in
+    the script's `--help`), never read off the images.
   - `--near x0,y0,x1,y1 --far x0,y0,x1,y1`: boxes, as fractions of the eye image, on something
     close and something distant at a scripted pose; the near box must sit at the larger
     disparity. That proves depth in the right direction, which the tile check can't.
 
-  The depth check reports UNSURE, not FAIL, when too few tiles match to judge. **Never wave off a
+  The depth check reports UNSURE, not FAIL, when too few tiles match, or when tiles differ only
+  slightly: a distant scene, a slanted panel and a warped mono image look the same to it. Take the
+  capture with something within arm's reach, or give the near and far boxes. **Never wave off a
   FAIL** ("the headset's asymmetric view probably explains it"): either fix the check, with a
   test, or write the reason in the run log before building on the result.
 - **A fallback can pass a frame check.** If the mod falls back to a flat panel or mono view when

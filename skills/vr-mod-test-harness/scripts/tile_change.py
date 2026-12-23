@@ -53,7 +53,7 @@ def load_rgb(path):
 
 
 def crop(img, box):
-    """frame_check.crop for a grey or colour image."""
+    """The part of a grey or colour image inside `box` (fractions x0,y0,x1,y1)."""
     h, w = img.shape[:2]
     return img[round(box[1] * h):round(box[3] * h), round(box[0] * w):round(box[2] * w)]
 

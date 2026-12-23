@@ -244,9 +244,33 @@ class FrameCheckTests(unittest.TestCase):
         left, right = wide[:, 0:360].copy(), wide[:, 62:422].copy()  # background: left - right = +62
         left[:, 90:180] = near[:, 90:180]
         right[:, 50:140] = near[:, 90:180]  # a pillar at its own disparity: +40
-        self.assertLess(len(frames.disparities(left, right)), 4)  # the old search: next to nothing in reach
         results = frames.run_checks({"left": left, "right": right})
         self.assertTrue(verdict(results)["depth"], results)
+
+    def test_receding_floor_with_near_objects_is_not_a_flat_picture(self):
+        # Every row of a floor sits at its own disparity, so a large tile matches nothing; real eye
+        # captures of a room used to fail as "one flat picture" because of it.
+        wide = np.kron(scene(29, (360, 600)), np.ones((3, 3)))
+        rows = np.arange(1080)
+        gap = np.where(rows < 540, 0, (rows - 540) * 60 // 540)
+        left = wide[:, 200:1160].copy()
+        right = np.stack([wide[y, 200 + gap[y]:1160 + gap[y]] for y in rows])
+        results = frames.run_checks({"left": left, "right": right})
+        self.assertTrue(verdict(results)["depth"], results)
+
+    def test_slight_depth_is_unsure_until_near_and_far_boxes_confirm_it(self):
+        # A distant scene: the lower half is 4 px nearer than the rest of a 960 px wide eye.
+        wide = np.kron(scene(30, (360, 600)), np.ones((3, 3)))
+        left, right = wide[:, 200:1160].copy(), wide[:, 200:1160].copy()
+        right[700:] = wide[700:, 204:1164]
+        two = {"left": left, "right": right}
+        results = frames.run_checks(two)
+        self.assertIsNone(verdict(results)["depth"], results)
+        boxed = verdict(frames.run_checks(two, near=(0.2, 0.7, 0.8, 1.0), far=(0.2, 0.0, 0.8, 0.5)))
+        self.assertTrue(boxed["near"] and boxed["depth"], boxed)
+        upside = verdict(frames.run_checks(two, near=(0.2, 0.0, 0.8, 0.5), far=(0.2, 0.7, 0.8, 1.0)))
+        self.assertFalse(upside["near"])
+        self.assertIsNone(upside["depth"])
 
     def test_too_few_matched_tiles_is_unsure_not_a_fail(self):
         left, right = depth_pair()
@@ -263,7 +287,7 @@ class FrameCheckTests(unittest.TestCase):
         wide = scene(23, (720, 1200))
         big = np.kron(wide, np.ones((2, 2)))  # smooth at source scale, 1440 x 2400
         left, right = big[:, 12:1812], big[:, 0:1800]  # left[x] == right[x + 12]: left - right = -12
-        dx, dy = frames.region_shift(left, right, (0.2, 0.2, 0.8, 0.8))
+        dx, dy, _ = frames.region_shift(left, right, (0.2, 0.2, 0.8, 0.8))
         self.assertAlmostEqual(dx, -12, delta=0.5)
         self.assertAlmostEqual(dy, 0, delta=0.5)
 
@@ -311,6 +335,45 @@ class FrameCheckTests(unittest.TestCase):
                 self.assertIn(f"FAIL {name}", out.getvalue())
                 self.assertIn("VERDICT FAIL (1 of", out.getvalue())
                 self.assertEqual(code, 1, out.getvalue())
+
+    def offset_eyes(self, offset, near):
+        """Eyes with off-centre projections: the background at +offset px (left - right), a block at
+        +offset + near."""
+        wide, block = scene(24, (480, 1000)), scene(25, (480, 1000))
+        left, right = wide[:, 200 - offset:800 - offset].copy(), wide[:, 200:800].copy()
+        left[200:440, 240:360] = block[200:440, 240:360]
+        right[200:440, 240 - offset - near:360 - offset - near] = block[200:440, 240:360]
+        return left, right
+
+    def test_near_and_far_boxes_work_with_asymmetric_headset_eyes(self):
+        # Both eyes' images sit ~20% of the frame apart as a whole, more than the near box is wide.
+        near_box, far_box = (0.41, 0.45, 0.59, 0.9), (0.3, 0.0, 0.9, 0.35)
+        for near, expected in ((12, True), (-12, False)):
+            left, right = self.offset_eyes(120, near)
+            results = frames.run_checks({"left": left, "right": right}, near=near_box, far=far_box)
+            self.assertEqual(verdict(results)["near"], expected, results)
+            measured = [float(v) for v in re.findall(r"([+-][\d.]+) px", next(line for _, line in results if line.startswith("near")))]
+            np.testing.assert_allclose(measured, [120 + near, 120], atol=0.2)
+
+    def test_a_near_box_that_matches_nothing_is_unsure(self):
+        left, right = self.offset_eyes(120, 12)
+        right[200:440] = scene(27, (240, 600))  # the near object is missing from the right eye
+        results = frames.run_checks({"left": left, "right": right}, near=(0.41, 0.45, 0.59, 0.9), far=(0.3, 0.0, 0.9, 0.35))
+        self.assertIsNone(verdict(results)["near"], results)
+
+    def test_same_pose_allows_the_known_offset_between_the_eyes_projections(self):
+        wide = scene(28, (480, 1000))
+        left, right = wide[:, 80:680], wide[:, 200:800]  # one pose, off-centre projections 120 px apart
+        two = {"left": left, "right": right}
+        unexplained = frames.run_checks(two, same_pose_mode=True)
+        self.assertFalse(verdict(unexplained)["pose"])
+        self.assertIn("--pose-offset", unexplained[-1][1])  # says what a whole-frame shift can mean
+        self.assertTrue(verdict(frames.run_checks(two, same_pose_mode=True, pose_offset=120))["pose"])
+        self.assertFalse(verdict(frames.run_checks(two, same_pose_mode=True, pose_offset=117))["pose"])
+        warped = right.copy()
+        warped[:, 300:] = np.roll(right, 4, axis=1)[:, 300:]
+        bent = frames.run_checks({"left": left, "right": warped}, same_pose_mode=True, pose_offset=120)
+        self.assertFalse(verdict(bent)["pose"])
 
     def test_boxes_are_fractions_in_order(self):
         self.assertEqual(frames.parse_box("0.1,0.2,0.5,0.9"), (0.1, 0.2, 0.5, 0.9))
