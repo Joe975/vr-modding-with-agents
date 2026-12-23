@@ -2,7 +2,8 @@
 
 Long commentary is split into bounded chunks; transcription never needs a network
 connection once the model is cached. Closes on the spoken trigger alone ("go ahead"),
-a STOP file in the session folder, Ctrl+C or the time limit.
+a STOP file in the session folder, Ctrl+C or the time limit (--seconds, an hour by default).
+Whatever was said before it closed is still written and transcribed.
 """
 import argparse
 from collections import deque
@@ -117,9 +118,16 @@ def main():
         if part is None:
             return False
         stamp, audio = part
-        segments, _ = model.transcribe(audio, language="en", vad_filter=True, beam_size=1,
-                                       condition_on_previous_text=False)
-        text = " ".join(s.text.strip() for s in segments).strip()
+        try:
+            segments, _ = model.transcribe(audio, language="en", vad_filter=True, beam_size=1,
+                                           condition_on_previous_text=False)
+            text = " ".join(s.text.strip() for s in segments).strip()
+        except Exception as exc:  # keep recording: the human is mid-playtest and the WAV has it all
+            failure = f"<!-- {stamp.isoformat()} not transcribed: {type(exc).__name__}: {exc} -->"
+            with transcript.open("a", encoding="utf-8") as output:
+                output.write(failure + "\n")
+            print(failure, flush=True)
+            return False
         if not text:
             return False
         line = f"- [{stamp.isoformat(timespec='milliseconds')}] {text}\n"
@@ -134,30 +142,42 @@ def main():
             recording.setnchannels(1)
             recording.setsampwidth(2)
             recording.setframerate(RATE)
-            with sd.InputStream(samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32",
-                                device=device, callback=callback):
-                deadline = time.monotonic() + args.seconds
-                print(f"LISTENING: {transcript}\nSay only '{args.trigger}' to finish; or create {args.out / 'STOP'}", flush=True)
-                while time.monotonic() < deadline:
-                    if (args.out / "STOP").exists():
-                        reason = "stop file"
-                        break
-                    try:
-                        block, stamp, status = audio_q.get(timeout=0.25)
-                    except queue.Empty:
-                        continue
-                    recording.writeframes((np.clip(block, -1, 1) * 32767).astype("<i2").tobytes())
-                    if status:
-                        with transcript.open("a", encoding="utf-8") as output:
-                            output.write(f"<!-- {stamp.isoformat()} audio status: {status} -->\n")
-                    if transcribe(segmenter.feed(block, stamp)):
-                        reason = "spoken trigger"
-                        break
+
+            def take(item):
+                """Record one block; the finished remark it completes, if any."""
+                block, stamp, status = item
+                recording.writeframes((np.clip(block, -1, 1) * 32767).astype("<i2").tobytes())
+                if status:
+                    with transcript.open("a", encoding="utf-8") as output:
+                        output.write(f"<!-- {stamp.isoformat()} audio status: {status} -->\n")
+                return segmenter.feed(block, stamp)
+
+            try:
+                with sd.InputStream(samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32",
+                                    device=device, callback=callback):
+                    deadline = time.monotonic() + args.seconds
+                    print(f"LISTENING: {transcript}\nSay only '{args.trigger}' to finish; or create {args.out / 'STOP'}", flush=True)
+                    while time.monotonic() < deadline:
+                        if (args.out / "STOP").exists():
+                            reason = "stop file"
+                            break
+                        try:
+                            item = audio_q.get(timeout=0.25)
+                        except queue.Empty:
+                            continue
+                        if transcribe(take(item)):
+                            reason = "spoken trigger"
+                            break
+            except KeyboardInterrupt:
+                reason = "keyboard stop"
+            # The microphone is closed, but speech from while the last remark was being transcribed is
+            # still queued: the end of the session, on a PC busy running the game.
+            while not audio_q.empty():
+                part = take(audio_q.get_nowait())
                 if reason != "spoken trigger":
-                    transcribe(segmenter.flush())
-    except KeyboardInterrupt:
-        reason = "keyboard stop"
-        transcribe(segmenter.flush())
+                    transcribe(part)
+            if reason != "spoken trigger":
+                transcribe(segmenter.flush())
     except Exception as exc:
         reason = f"error: {exc}"
         raise

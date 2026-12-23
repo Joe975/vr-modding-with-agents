@@ -76,6 +76,74 @@ class VoiceCaptureTests(unittest.TestCase):
         self.assertIsNone(segmenter.flush())
 
 
+class VoiceSessionTests(unittest.TestCase):
+    """A whole session with a fake microphone and speech model. All the audio is already queued when
+    the loop starts, as it is while a busy PC transcribes the previous remark."""
+
+    def session(self, remarks, on_transcribe):
+        """Run a session of remarks, each a second of speech and a pause; (transcript text, WAV seconds)."""
+        import sys
+        import tempfile
+        import types
+        import wave
+        from unittest import mock
+        speech = [np.full((voice.BLOCK, 1), 0.1, np.float32)] * 34
+        pause = [np.zeros((voice.BLOCK, 1), np.float32)] * 50
+        blocks = [b for i in range(remarks) for b in speech + (pause if i < remarks - 1 else [])]
+        calls = []
+
+        class Stream:
+            def __init__(self, callback, **_):
+                self.callback = callback
+
+            def __enter__(self):
+                for block in blocks:
+                    self.callback(block, voice.BLOCK, None, None)
+
+            def __exit__(self, *_):
+                return False
+
+        class Model:
+            def __init__(self, *_, **__):
+                pass
+
+            def transcribe(self, audio, **_):
+                calls.append(len(audio))
+                on_transcribe(len(calls), out)
+                return [types.SimpleNamespace(text=f"remark {len(calls)}")], None
+
+        mic = types.SimpleNamespace(query_devices=lambda: [{"name": "Mic", "max_input_channels": 1}],
+                                    check_input_settings=lambda **_: None, InputStream=Stream)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "session"
+            argv = ["voice_capture.py", "--device", "Mic", "--out", str(out), "--seconds", "20"]
+            with mock.patch.dict(sys.modules, sounddevice=mic, faster_whisper=types.SimpleNamespace(WhisperModel=Model)), \
+                    mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                voice.main()
+            with wave.open(str(out / "audio.wav")) as recording:
+                seconds = recording.getnframes() / voice.RATE
+            return (out / "transcript.md").read_text(encoding="utf-8"), seconds, len(blocks) * voice.BLOCK / voice.RATE
+
+    def test_what_was_said_before_the_stop_is_kept(self):
+        def stop_while_transcribing(call, out):
+            (out / "STOP").write_text("")
+        text, recorded, spoken = self.session(3, stop_while_transcribing)
+        self.assertEqual([f"remark {n}" in text for n in (1, 2, 3)], [True, True, True], text)
+        self.assertAlmostEqual(recorded, spoken)
+        self.assertIn("stop file", text)
+
+    def test_a_failed_transcription_does_not_end_the_recording(self):
+        def fail_once(call, out):
+            if call == 1:
+                raise RuntimeError("out of memory")
+            (out / "STOP").write_text("")
+        text, recorded, spoken = self.session(3, fail_once)
+        self.assertIn("not transcribed: RuntimeError: out of memory", text)
+        self.assertIn("remark 2", text)
+        self.assertIn("remark 3", text)
+        self.assertAlmostEqual(recorded, spoken)
+
+
 TRANSCRIPT = """# VR playtest feedback
 
 Started: 2026-10-18T14:14:02+13:00

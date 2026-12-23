@@ -47,7 +47,9 @@ python .agents/skills/vr-playtest-loop/scripts/voice_capture.py --device "[mic n
 - Start it as a background task you'll be notified about, and confirm it printed `LISTENING`
   before telling the human to start.
 - It closes when the human says only "go ahead", when a `STOP` file appears in the session folder,
-  or at the time limit. Humans forget the phrase: use the STOP file to close it yourself.
+  or at the time limit: an hour, unless `--seconds` sets a longer one. Humans forget the phrase: use
+  the STOP file to close it yourself, and wait for `CLOSED` before reading the transcript, because
+  the last remarks are still being transcribed.
 
 ### Record the controls too
 
