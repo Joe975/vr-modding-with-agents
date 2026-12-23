@@ -251,7 +251,9 @@ human still fails, record the human's own session press by press
   state they can meet (boot screens, menus) offline first: several guessed fixes in a few minutes
   of relaunches teach nothing.
 
-**Rendering changes require two gates.** Read
+## Rendering gates
+
+Rendering changes require two gates. Read
 [rendering-compatibility.md](references/rendering-compatibility.md) when adding or changing an
 AA path, frame tracking, eye resources, visibility or supported hardware. Read
 [performance.md](references/performance.md) when changing rendering costs, adding a broad

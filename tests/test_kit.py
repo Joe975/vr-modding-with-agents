@@ -1294,6 +1294,14 @@ class KitStructureTests(unittest.TestCase):
                 for target in self.links(path):
                     self.assertTrue((path.parent / target).exists(), f"installed {path.relative_to(repo)} -> {target}")
 
+    def test_links_to_a_section_name_a_heading_that_exists(self):
+        for path in self.kit_files((".md",)):
+            for target, anchor in re.findall(r"\]\(([^)#:]*)#([^)]+)\)", path.read_text(encoding="utf-8")):
+                page = (path.parent / target if target else path).read_text(encoding="utf-8")
+                slugs = {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-")
+                         for h in re.findall(r"(?m)^#+ (.+)$", page)}
+                self.assertIn(anchor, slugs, f"{path.relative_to(ROOT)} -> {target}#{anchor}")
+
     def test_gitignore_template_keeps_game_material_and_voice_out_but_not_the_mod(self):
         import shutil
         import subprocess

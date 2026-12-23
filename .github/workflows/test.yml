@@ -6,11 +6,16 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Mod developers run the scripts on Windows, where paths, encodings and line endings differ.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install numpy pillow
+      - run: pip install -r skills/vr-mod-test-harness/scripts/requirements.txt
       - run: python -m unittest tests.test_kit
